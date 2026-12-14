@@ -1,29 +1,11 @@
-import {
-  doc,
-  getDoc,
-  writeBatch,
-  type QueryDocumentSnapshot,
-} from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { MergeConflictChoice, MergePreview, MergeReviewDecision } from '../components/dto/merge';
-import type { FamilyTree } from '../components/dto/tree';
 import {
-  MERGE_REQUESTS_COLLECTION,
-  PEOPLE_COLLECTION,
-  RELATIONSHIPS_COLLECTION,
-  TREES_COLLECTION,
   getTreeBundle,
-  getTreeById,
 } from './family-tree-data';
-import { db, functionsApi } from './firebase-provider';
-import { mapMergeRequest } from './family-tree-mappers';
-import { nowIso } from './family-tree-shared';
+import { functionsApi } from './firebase-provider';
 import { assertTreesMergeCompatible } from './tree-merge-eligibility';
 import { buildMergePreview } from './merge-intelligence';
-
-function canApproveMergeForTree(tree: FamilyTree, userId: string) {
-  return tree.editorIds.includes(userId);
-}
 
 export async function getMergePreview(sourceTreeId: string, targetTreeId: string) {
   const [source, target] = await Promise.all([getTreeBundle(sourceTreeId), getTreeBundle(targetTreeId)]);

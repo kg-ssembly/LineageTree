@@ -28,7 +28,7 @@ import {
   getUserProfileById,
 } from './family-tree-data';
 import { db } from './firebase-provider';
-import { mapMergeRequest, mapNotification, mapNotificationActivityState, mapTree, mapTreeData, sortCollaborators } from './family-tree-mappers';
+import { mapMergeRequest, mapNotification, mapNotificationActivityState, mapTreeData, sortCollaborators } from './family-tree-mappers';
 import { nowIso } from './family-tree-shared';
 
 function buildMergeApprovalLabel(tree: FamilyTree, userId: string) {
@@ -131,11 +131,11 @@ export async function grantMergeRequesterViewerAccess(
   });
 }
 
-export async function requestAccessToTree(actorUserId: string, treeId: string) {
+export async function requestAccessToTree(_actorUserId: string, treeId: string) {
   await httpsCallable(functionsApi, 'requestTreeAccessServer')({ treeId });
 }
 
-export async function resolveAccessCandidates(identifier: string, actorUserId: string) {
+export async function resolveAccessCandidates(identifier: string, _actorUserId: string) {
  const value = parseTreeInvitationIdentifier(identifier);
  const search = httpsCallable<{treeId?: string; ownerId?: string}, {trees: Array<{id: string; name: string}>}>(functionsApi, 'searchTreeDirectoryServer');
  const direct = await search({treeId: value});

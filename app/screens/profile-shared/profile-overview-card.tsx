@@ -1,16 +1,15 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Button, Chip, IconButton, Text, useTheme } from 'react-native-paper';
-import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, Reveal, SectionCard, type SuggestionItem } from '../../../components';
+import { Button, Chip, Text, useTheme } from 'react-native-paper';
+import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, Reveal, type SuggestionItem } from '../../../components';
 import type { PersonPhoto, PersonRecord } from '../../../components/dto/person';
-import { formatPersonDate, getPersonPresenceLabel, getPersonTreeMembershipIds, isPersonDeceased } from '../../../components/dto/person';
+import { getPersonPresenceLabel, getPersonTreeMembershipIds, isPersonDeceased } from '../../../components/dto/person';
 import type { RelationshipRecord } from '../../../components/dto/relationship';
 import { formatPersonGender } from '../../../components/person-formatting';
 import { getThemeChrome } from '../../../constants/styles';
 import { useI18n } from '../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../i18n/keys';
-import { getFamilyMemberCardStyle } from './profile-card-shared';
 import { buildProfileSuggestions, getPersonRelationshipCounts, getProfileCompletionChecks } from './suggestions';
 
 const styles = StyleSheet.create({
@@ -289,41 +288,6 @@ function getStrengthProgress(filled: number, total: number) {
   return filled / total;
 }
 
-function OverviewSectionHeader({
-  icon,
-  eyebrow,
-  title,
-  subtitle,
-  themeColors,
-}: {
-  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-  themeColors: {
-    badgeBackground: string;
-    badgeColor: string;
-    subtitleColor: string;
-  };
-}) {
-  return (
-    <View style={styles.sectionBadgeRow}>
-      <View style={[styles.sectionBadge, { backgroundColor: themeColors.badgeBackground }]}>
-        <MaterialCommunityIcons name={icon} size={18} color={themeColors.badgeColor} />
-      </View>
-      <View style={styles.sectionBadgeTextWrap}>
-        <Text variant="labelMedium" style={{ color: themeColors.badgeColor }}>
-          {eyebrow}
-        </Text>
-        <Text variant="titleSmall">{title}</Text>
-        <Text variant="bodyMedium" style={[styles.sectionSubtitle, { color: themeColors.subtitleColor }]}>
-          {subtitle}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 export function ProfileOverviewCard({
   person,
   preferredPhoto,
@@ -331,7 +295,7 @@ export function ProfileOverviewCard({
   canEdit = false,
   linkedCollaboratorLabel,
   isCurrentUsersPerson = false,
-  onOpenHelperDialog,
+  onOpenHelperDialog: _onOpenHelperDialog,
   onEdit,
   onOpenPhotos,
   onOpenNotes,

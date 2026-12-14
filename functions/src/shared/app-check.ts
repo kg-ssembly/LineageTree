@@ -13,13 +13,7 @@ export function isAppCheckEnforced(env: NodeJS.ProcessEnv = process.env) {
 
 type Handler<T, R> = (request: CallableRequest<T>) => R;
 
-export function callable<T = any, R = any>(handler: Handler<T, R>): CallableFunction<T, Awaited<R>>;
-export function callable<T = any, R = any>(options: CallableOptions, handler: Handler<T, R>): CallableFunction<T, Awaited<R>>;
-export function callable<T = any, R = any>(
-  optionsOrHandler: CallableOptions | Handler<T, R>,
-  maybeHandler?: Handler<T, R>,
-): CallableFunction<T, Awaited<R>> {
-  const options = typeof optionsOrHandler === 'function' ? {} : optionsOrHandler;
-  const handler = (typeof optionsOrHandler === 'function' ? optionsOrHandler : maybeHandler) as Handler<T, R>;
+/** onCall with App Check enforcement applied from ENFORCE_APP_CHECK. */
+export function callable<T = any, R = any>(options: CallableOptions, handler: Handler<T, R>): CallableFunction<T, Awaited<R>> {
   return onCall<T, R>({ enforceAppCheck: isAppCheckEnforced(), ...options }, handler) as CallableFunction<T, Awaited<R>>;
 }

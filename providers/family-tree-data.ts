@@ -5,7 +5,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  limit,
   query,
   updateDoc,
   where,
@@ -36,18 +35,6 @@ export type ResolvedUserAccount = {
   username: string;
   defaultTreeId?: string;
 };
-
-function normaliseEmail(email: string) {
-  return email.trim().toLowerCase();
-}
-
-function normaliseDisplayName(displayName: string) {
-  return displayName
-    .trim()
-    .toLowerCase()
-    .replace(/[._-]+/g, ' ')
-    .replace(/\s+/g, ' ');
-}
 
 function needsTreeMembershipBackfill(data: DocumentData, treeId: string) {
   return data.treeId === treeId && !Array.isArray(data.treeMembershipIds);

@@ -33,7 +33,7 @@ export function MergesSection({
   onCreateMergeRequest,
   onRespondToMergeInvite,
   onRequestTreeAccess,
-  onRequestTreeAccessByIdentifier,
+  onRequestTreeAccessByIdentifier: _onRequestTreeAccessByIdentifier,
   onSearchDiscoverableTrees,
   onLoadMergePreview,
   onApproveMergeRequest,
@@ -47,7 +47,6 @@ export function MergesSection({
   const [mergeTargetTreeId, setMergeTargetTreeId] = React.useState('');
   const [requestAccessTab, setRequestAccessTab] = React.useState<RequestAccessTabKey>('search');
   const [accessSearchQuery, setAccessSearchQuery] = React.useState('');
-  const [accessIdentifierQuery, setAccessIdentifierQuery] = React.useState('');
   const [accessResults, setAccessResults] = React.useState<Awaited<ReturnType<MergesSectionProps['onSearchDiscoverableTrees']>>>([]);
   const [accessSearching, setAccessSearching] = React.useState(false);
   const [accessResultsPage, setAccessResultsPage] = React.useState(1);
@@ -71,11 +70,6 @@ export function MergesSection({
   const pendingMergeInvites = notifications.filter((notification) => notification.type === 'merge-invite' && notification.status === 'pending');
   const pendingTreeAccessRequests = notifications.filter((notification) => notification.type === 'tree-access-response' && notification.status === 'pending');
   const pendingRequestTreeIds = new Set(pendingTreeAccessRequests.map((notification) => notification.sourceTreeId));
-  const pendingIdentifierKeys = new Set(
-    pendingTreeAccessRequests
-      .map((notification) => notification.targetIdentifier.trim().toLowerCase())
-      .filter(Boolean),
-  );
   const mergeTargetOptions = React.useMemo(
     () => {
       const source = availableMergeSourceTrees.find((tree) => tree.id === mergeSourceTreeId);
@@ -126,11 +120,6 @@ export function MergesSection({
     } finally {
       setAccessSearching(false);
     }
-  };
-
-  const handleIdentifierRequest = async () => {
-    await onRequestTreeAccessByIdentifier(accessIdentifierQuery);
-    setAccessIdentifierQuery('');
   };
 
   const handleRequestAccess = async (treeId: string) => {

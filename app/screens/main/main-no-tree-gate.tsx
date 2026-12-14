@@ -169,7 +169,6 @@ export function MainNoTreeGate({
   const [requestDialogVisible, setRequestDialogVisible] = useState(false);
   const [pendingRequestDialogVisible, setPendingRequestDialogVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [usernameQuery, setUsernameQuery] = useState('');
   const [results, setResults] = useState<Awaited<ReturnType<typeof controller.onSearchDiscoverableTrees>>>([]);
   const [searching, setSearching] = useState(false);
   const [resultsPage, setResultsPage] = useState(1);
@@ -192,22 +191,12 @@ export function MainNoTreeGate({
     }
   };
 
-  const handleIdentifierRequest = async () => {
-    await controller.onRequestTreeAccessByIdentifier(usernameQuery);
-    setRequestDialogVisible(false);
-    setResults([]);
-    setResultsPage(1);
-    setSearchQuery('');
-    setUsernameQuery('');
-  };
-
   const handleRequestAccess = async (treeId: string) => {
     await controller.onRequestTreeAccess(treeId);
     setRequestDialogVisible(false);
     setResults([]);
     setResultsPage(1);
     setSearchQuery('');
-    setUsernameQuery('');
   };
 
   const handleCancelPendingRequest = async (notificationId: string | null | undefined) => {
@@ -224,11 +213,6 @@ export function MainNoTreeGate({
   const pagedResults = results.slice((resultsPage - 1) * RESULTS_PER_PAGE, resultsPage * RESULTS_PER_PAGE);
   const pendingTreeAccessRequests = controller.pendingTreeAccessRequests ?? [];
   const pendingRequestTreeIds = new Set(pendingTreeAccessRequests.map((notification) => notification.sourceTreeId));
-  const pendingIdentifierKeys = new Set(
-    pendingTreeAccessRequests
-      .map((notification) => notification.targetIdentifier.trim().toLowerCase())
-      .filter(Boolean),
-  );
   const renderablePendingRequests = pendingTreeAccessRequests.filter((notification) => (
     Boolean(
       notification.message?.trim()

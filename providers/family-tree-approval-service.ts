@@ -1,22 +1,13 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
-  getDocs,
-  query,
-  runTransaction,
-  setDoc,
-  updateDoc,
-  writeBatch,
-  where,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { ApprovalRequest, ApprovalRequestPayload, ApprovalSubmissionResult } from '../components/dto/approval';
 import type { NewPersonPhotoInput, PersonInput, PersonMutationPayload, PersonPhoto, PersonRecord } from '../components/dto/person';
 import type { ParentChildRelationshipKind, RelationshipRecord, SpouseRelationshipStatus } from '../components/dto/relationship';
 import { DEFAULT_PARENT_CHILD_RELATIONSHIP_KIND, DEFAULT_SPOUSE_RELATIONSHIP_STATUS } from '../components/dto/relationship';
-import type { FamilyTree } from '../components/dto/tree';
 import { getPersonValidationFeedback, normalizeRelationshipEndpoints, validateProposedRelationship } from '../components/family-tree-validation';
 import {
   APPROVAL_REQUESTS_COLLECTION,
@@ -24,22 +15,13 @@ import {
   RELATIONSHIPS_COLLECTION,
   buildParentChildRelationshipId,
   buildSpouseRelationshipId,
-  deleteDocumentRefs,
   ensurePeopleBelongToTree,
-  getParentIdsForChild,
-  getPeopleByTreeId,
   getPeopleForValidation,
   getRelationshipsForTree,
-  getRelationshipsTouchingPerson,
   getTreeById,
-  updateParentLifeEventsForChild,
 } from './family-tree-data';
 import { db, functionsApi } from './firebase-provider';
 import {
-  formatPersonName,
-  clampApprovalWindowHours,
-  mapApprovalRequest,
-  mapApprovalRequestData,
   mapRelationshipData,
   normaliseLifeEvents,
   stripUndefinedDeep,
@@ -53,7 +35,6 @@ import {
   uploadPersonPhotos,
   uploadPreferredPhotoDisplayVariant,
 } from './family-tree-photo-service';
-import { shouldApplyApprovalImmediately } from './family-tree-approval-policy';
 import { nowIso } from './family-tree-shared';
 
 type PendingCreateRelationshipInput = {
@@ -228,7 +209,7 @@ export async function submitCreatePersonApproval(
   input: PersonInput,
   newPhotos: NewPersonPhotoInput[],
   pendingRelationships: PendingCreateRelationshipInput[] = [],
-  options?: {
+  _options?: {
     forceImmediateApproval?: boolean;
   },
 ): Promise<CreatePersonApprovalResult> {
@@ -300,7 +281,7 @@ export async function submitCreatePersonApproval(
 
     await validatePendingCreateRelationships(treeId, person, bundledRelationships);
 
-    const tree = await getTreeById(treeId);
+    await getTreeById(treeId);
       const cleanupPhotos = preferredDisplayPhoto ? [{
       id: `${person.id}-preferred-cleanup`,
       url: preferredDisplayPhoto.url,
@@ -334,9 +315,8 @@ export async function submitPersonUpdateApproval(
   person: PersonRecord,
   input: PersonMutationPayload,
 ): Promise<ApprovalSubmissionResult> {
-  const tree = await getTreeById(person.treeId);
+  await getTreeById(person.treeId);
   const { nextPerson, uploadedPhotos, removedPhotos, cleanupPhotos } = await preparePersonUpdatePreview(actorUserId, person, input);
-  const timestamp = nowIso();
   const payload: ApprovalRequestPayload = {
     beforePerson: person,
     afterPerson: nextPerson,
@@ -352,8 +332,7 @@ export async function submitDeletePersonApproval(
   actorUserId: string,
   person: PersonRecord,
 ): Promise<ApprovalSubmissionResult> {
-  const tree = await getTreeById(person.treeId);
-  const timestamp = nowIso();
+  await getTreeById(person.treeId);
   const payload: ApprovalRequestPayload = { deletedPerson: person };
   return await submitToServer(person.treeId, 'delete-person', payload);
 
@@ -370,7 +349,7 @@ export async function submitCreateRelationshipApproval(
     parentChildKind?: ParentChildRelationshipKind;
   } = {},
 ): Promise<ApprovalSubmissionResult> {
-  const tree = await getTreeById(treeId);
+  await getTreeById(treeId);
   await ensurePeopleBelongToTree(treeId, [fromPersonId, toPersonId]);
   const existingRelationships = await getRelationshipsForTree(treeId);
   const validationPeople = await getPeopleForValidation(treeId);
@@ -412,9 +391,7 @@ export async function submitCreateRelationshipApproval(
       : undefined,
     createdAt: nowIso(),
   };
-  const timestamp = nowIso();
   const payload: ApprovalRequestPayload = { relationship };
-  const relationLabel = type === 'spouse' ? 'spouse relationship' : 'parent-child relationship';
   return await submitToServer(treeId, 'create-relationship', payload);
 
 }
@@ -453,10 +430,8 @@ export async function submitUpdateRelationshipApproval(
     throw new Error(validationMessage);
   }
 
-  const tree = await getTreeById(relationship.treeId);
-  const timestamp = nowIso();
+  await getTreeById(relationship.treeId);
   const payload: ApprovalRequestPayload = { relationship: nextRelationship };
-  const relationLabel = relationship.type === 'spouse' ? 'spouse relationship' : 'parent-child relationship';
   return await submitToServer(relationship.treeId, 'update-relationship', payload);
 
 }
@@ -472,10 +447,8 @@ export async function submitDeleteRelationshipApproval(
   }
 
   const relationship = mapRelationshipData(relationshipSnapshot.id, relationshipSnapshot.data());
-  const tree = await getTreeById(relationship.treeId);
-  const timestamp = nowIso();
+  await getTreeById(relationship.treeId);
   const payload: ApprovalRequestPayload = { relationship };
-  const relationLabel = relationship.type === 'spouse' ? 'spouse relationship' : 'parent-child relationship';
   return await submitToServer(relationship.treeId, 'delete-relationship', payload);
 
 }

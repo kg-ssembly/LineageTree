@@ -55,8 +55,6 @@ import {
   subscribeToMergeRequests,
   subscribeToNotifications,
   subscribeToNotificationActivityStates,
-  subscribeToPeople,
-  subscribeToRelationships,
   subscribeToTrees,
   undoMergeRequest,
   updateRelationship,
@@ -109,17 +107,6 @@ function haveSameRecordVersions<T extends { id: string; updatedAt?: string; crea
     const nextRecord = nextRecords[index];
     return currentRecord.id === nextRecord.id && getVersion(currentRecord) === getVersion(nextRecord);
   });
-}
-
-function getRelationshipVersion(relationship: RelationshipRecord) {
-  return [
-    relationship.createdAt,
-    relationship.type,
-    relationship.fromPersonId,
-    relationship.toPersonId,
-    relationship.relationshipStatus ?? '',
-    relationship.parentChildKind ?? '',
-  ].join(':');
 }
 
 function stopTreeSubscriptions() {

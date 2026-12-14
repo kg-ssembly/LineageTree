@@ -63,7 +63,7 @@ export default function SharedLoader({
         >
           <ActivityIndicator size="large" color={theme.colors.primary} />
           {upload ? <View style={{ minWidth: 220, gap: 8 }}>
-            <Text>{t(upload.label)} · {Math.round(upload.progress * 100)}%</Text>
+            <Text>{t(upload.label)} Â· {Math.round(upload.progress * 100)}%</Text>
             <ProgressBar progress={upload.progress} />
             <Button onPress={upload.paused ? upload.resume : upload.pause}>{t(upload.paused ? 'Resume upload' : 'Pause upload')}</Button>
             <Button onPress={upload.cancel}>{t('Cancel upload')}</Button>

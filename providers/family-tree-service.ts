@@ -5,17 +5,12 @@ import { subscribeToActivity } from './activity-subscription';
 import {
   collection,
   doc,
-  getDoc,
   getDocs,
-  limit,
   onSnapshot,
   or,
   query,
-  setDoc,
   updateDoc,
   where,
-  writeBatch,
-  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db } from './firebase-provider';
@@ -23,13 +18,12 @@ import { functionsApi } from './firebase-provider';
 import type { ApprovalRequest, ApprovalSubmissionResult } from '../components/dto/approval';
 import type { MergeHistoryRecord, MergeRequestRecord } from '../components/dto/merge';
 import type { AppNotification, NotificationActivityState } from '../components/dto/notification';
-import type { NewPersonPhotoInput, PersonInput, PersonMutationPayload, PersonPhoto, PersonRecord } from '../components/dto/person';
+import type { NewPersonPhotoInput, PersonInput, PersonMutationPayload, PersonRecord } from '../components/dto/person';
 import type { ParentChildRelationshipKind, RelationshipRecord, SpouseRelationshipStatus } from '../components/dto/relationship';
 import { DEFAULT_PARENT_CHILD_RELATIONSHIP_KIND, DEFAULT_SPOUSE_RELATIONSHIP_STATUS } from '../components/dto/relationship';
 import type { FamilyTree, KinshipSystem, SurnameVariantGroup } from '../components/dto/tree';
 import type { UserProfile } from '../components/dto/user';
 import {
-  buildOwnerCollaborator,
   clampApprovalWindowHours,
   mapApprovalRequest,
   mapMergeHistory,
@@ -39,21 +33,9 @@ import {
   mapPerson,
   mapRelationship,
   mapTree,
-  mapTreeData,
   mergeUniqueById,
-  normaliseLifeEvents,
-  asSafeString,
   sortByNewest,
-  sortCollaborators,
 } from './family-tree-mappers';
-import {
-  applyPreferredPhotoDisplayVariant,
-  deletePhotos,
-  resolvePreferredPhotoId,
-  resolvePreferredPhotoSourceUri,
-  uploadPersonPhotos,
-  uploadPreferredPhotoDisplayVariant,
-} from './family-tree-photo-service';
 import { addCollaboratorToTree, assignTreePersonToUser, clearTreePersonAssignment, removeCollaboratorFromTree } from './family-tree-collaboration-service';
 import {
   APPROVAL_REQUESTS_COLLECTION,
@@ -67,11 +49,8 @@ import {
   findUserByUsernameExact,
   getLegacyPeopleNeedingBackfill,
   getPeopleByTreeId,
-  getRelationshipsByTreeId,
   getTreeBundle,
   getTreeById,
-  getUserProfileByIdOptional,
-  deleteDocumentRefs,
 } from './family-tree-data';
 import {
   type CreatePersonApprovalResult,
@@ -83,7 +62,6 @@ import {
   submitDeleteRelationshipApproval,
   submitPersonUpdateApproval,
   submitUpdateRelationshipApproval,
-  validatePersonCreation,
 } from './family-tree-approval-service';
 import {
   cancelTreeAccessRequest,
@@ -181,14 +159,6 @@ function buildTreeSearchKeywords(name: string, surnameVariantGroups: SurnameVari
     name,
     ...surnameVariantGroups.flatMap((group) => [group.primarySurname, ...group.variants]),
   ]);
-}
-
-function pickPrimarySearchKeyword(value: string) {
-  return buildSearchKeywordSet([value]).sort((left, right) => right.length - left.length)[0] ?? '';
-}
-
-function normaliseSurnameKey(value: string | undefined | null) {
-  return value?.trim().toLowerCase() ?? '';
 }
 
 export function subscribeToTrees(
@@ -362,47 +332,6 @@ export async function createTreeWithPrimarySurname(
   return tree;
 }
 
-function buildTreeMembershipEntry(
-  treeId: string,
-  role: 'member' | 'subject' | 'branch-member' | 'canonical',
-  addedByUserId: string,
-  source: 'manual' | 'merge' | 'invite' = 'manual',
-) {
-  return {
-    treeId,
-    role,
-    joinedAt: nowIso(),
-    addedByUserId,
-    source,
-  } as const;
-}
-
-function upsertTreeMembership(
-  memberships: PersonRecord['treeMemberships'],
-  nextMembership: PersonRecord['treeMemberships'][number],
-) {
-  const existing = Array.isArray(memberships) ? memberships : [];
-  const filtered = existing.filter((membership) => membership.treeId !== nextMembership.treeId);
-  return [...filtered, nextMembership];
-}
-
-function treeMatchesSurname(tree: FamilyTree, surname: string) {
-  const key = normaliseSurnameKey(surname);
-  if (!key) {
-    return false;
-  }
-
-  if (normaliseSurnameKey(tree.name) === key) {
-    return true;
-  }
-
-  return tree.surnameVariantGroups.some((group) => (
-    [group.primarySurname, ...group.variants]
-      .map(normaliseSurnameKey)
-      .includes(key)
-  ));
-}
-
 export async function createSuggestedSurnameTree(owner: Pick<UserProfile, 'id' | 'email' | 'displayName'>, sourceTreeId: string, surname: string) {
  return (await httpsCallable<object, FamilyTree>(functionsApi, 'createSurnameTreeServer')({sourceTreeId, surname})).data;
 }
@@ -476,30 +405,12 @@ export async function updateTreeDiscoverability(treeId: string, discoverable: bo
   });
 }
 
-function buildDiscoverableTreeSummary(
-  tree: FamilyTree,
-  ownerProfile: Pick<UserProfile, 'displayName' | 'username'> | null | undefined,
-  matchedBy: DiscoverableTreeSummary['matchedBy'],
-  matchedLabel: string,
-): DiscoverableTreeSummary {
-  return {
-    id: tree.id,
-    name: tree.name,
-    ownerId: tree.ownerId,
-    ownerDisplayName: ownerProfile?.displayName?.trim() || tree.collaborators.find((entry) => entry.userId === tree.ownerId)?.displayName || '',
-    ownerUsername: ownerProfile?.username?.trim() || '',
-    discoverable: tree.discoverable === true,
-    matchedBy,
-    matchedLabel,
-  };
-}
-
-export async function searchDiscoverableTrees(searchTerm: string, actorUserId: string) {
+export async function searchDiscoverableTrees(searchTerm: string, _actorUserId: string) {
  const result = await httpsCallable<{term: string}, {trees: DiscoverableTreeSummary[]}>(functionsApi, 'searchTreeDirectoryServer')({term: searchTerm});
  return result.data.trees;
 }
 
-export async function searchDiscoverableTreesByOwnerUsername(username: string, actorUserId: string) {
+export async function searchDiscoverableTreesByOwnerUsername(username: string, _actorUserId: string) {
  const owner = await findUserByUsernameExact(username);
  const result = await httpsCallable<{ownerId: string}, {trees: DiscoverableTreeSummary[]}>(functionsApi, 'searchTreeDirectoryServer')({ownerId: owner.id});
  return result.data.trees;

@@ -10,7 +10,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:core && npm run test:auth",
     "test:auth": "node --test tests/account-linking-store.test.cjs tests/mobile-auth-provider.test.cjs",

@@ -581,7 +581,7 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
     try {
       await updatePerson(user.id, linkedPerson, payload);
       setEditorVisible(false);
-    } catch (error) {
+    } catch {
       // surfaced by store snackbar
     }
   };
@@ -618,7 +618,7 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
       }
 
       setRelationshipAddFlowVisible(false);
-    } catch (error) {
+    } catch {
       // surfaced by store snackbar
     }
   };

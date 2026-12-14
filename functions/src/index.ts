@@ -593,12 +593,12 @@ export const deleteTreeServer = callable(
 );
 
 
-export const restorePersonServer = callable(async (request) => {
+export const restorePersonServer = callable({}, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to restore a person.');
   return restoreDeletedPerson(db, request.auth.uid, String(request.data?.treeId ?? ''), String(request.data?.personId ?? ''), request.data?.restoreLinks !== false);
 });
 
-export const archivePersonServer = callable(async (request) => {
+export const archivePersonServer = callable({}, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to remove a person.');
   const treeId = String(request.data?.treeId ?? '');
   const personId = String(request.data?.personId ?? '');
@@ -606,13 +606,13 @@ export const archivePersonServer = callable(async (request) => {
   return archivePerson(db, treeId, personId, request.auth.uid);
 });
 
-export const requestTreeAccessServer = callable(async (request) => {
+export const requestTreeAccessServer = callable({}, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to request access.');
   const result = await requestTreeAccess(db, request.auth.uid, String(request.data?.treeId ?? ''));
   await recordMeaningfulUse(request.auth.uid);
   return result;
 });
-export const respondToTreeAccessServer = callable(async (request) => {
+export const respondToTreeAccessServer = callable({}, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to respond.');
   return respondToAccess(db, request.auth.uid, String(request.data?.notificationId ?? ''), String(request.data?.status ?? ''));
 });

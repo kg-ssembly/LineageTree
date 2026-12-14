@@ -174,7 +174,6 @@ export async function createPersonFromFormSubmission(
   {
     addParentChildRelationship,
     addSpouseRelationship,
-    createPerson,
     createPersonWithRelationships,
     peopleForValidation = [],
     relationshipsForValidation = [],
