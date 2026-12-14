@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Button, Chip, Text, useTheme } from 'react-native-paper';
-import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, Reveal, type SuggestionItem } from '../../../components';
+import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, Reveal, StatusBadge, type SuggestionItem } from '../../../components';
 import type { PersonPhoto, PersonRecord } from '../../../components/dto/person';
 import { getPersonPresenceLabel, getPersonTreeMembershipIds, isPersonDeceased } from '../../../components/dto/person';
 import type { RelationshipRecord } from '../../../components/dto/relationship';
@@ -510,13 +510,14 @@ export function ProfileOverviewCard({
                         { backgroundColor: chrome.secondaryCardBackground, borderColor: chrome.sectionBorder },
                       ]}
                     >
-                      <Pressable onPress={() => handleSuggestionPress(suggestion)} accessibilityRole="button">
-                        <View style={styles.nextStepRow}>
-                          <View style={styles.nextStepContent}>
+                      {/* The text and the button are siblings: a button inside a button is invalid on web. */}
+                      <View style={styles.nextStepRow}>
+                        <Pressable onPress={() => handleSuggestionPress(suggestion)} accessibilityRole="button" style={styles.nextStepContent}>
+                          <View>
                             {suggestion.icon ? (
-                              <Chip compact icon={suggestion.icon} style={styles.nextStepChip}>
+                              <StatusBadge icon={suggestion.icon} style={styles.nextStepChip}>
                                 {suggestion.title}
-                              </Chip>
+                              </StatusBadge>
                             ) : (
                               <Text variant="titleMedium">{suggestion.title}</Text>
                             )}
@@ -524,6 +525,7 @@ export function ProfileOverviewCard({
                               {suggestion.description}
                             </Text>
                           </View>
+                        </Pressable>
                           <View style={styles.nextStepActionWrap}>
                             <Button
                               mode="text"
@@ -534,8 +536,7 @@ export function ProfileOverviewCard({
                               {suggestion.ctaLabel}
                             </Button>
                           </View>
-                        </View>
-                      </Pressable>
+                      </View>
                     </View>
                   ))
                 ) : (

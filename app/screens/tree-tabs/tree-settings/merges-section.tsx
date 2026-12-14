@@ -4,7 +4,7 @@ import { areTreesMergeCompatible } from '../../../../providers/tree-merge-eligib
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { ActivityIndicator, Button, Chip, Divider, IconButton, ProgressBar, Text, TextInput, useTheme } from 'react-native-paper';
-import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, GlobalStyles, HorizontalTabStrip, Reveal, SectionCard, TabStripCard } from '../../../../components';
+import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, GlobalStyles, HorizontalTabStrip, Reveal, SectionCard, StatusBadge, TabStripCard } from '../../../../components';
 import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import type { MergesSectionProps } from './tree-settings-shared';
@@ -246,9 +246,9 @@ export function MergesSection({
                               <Pressable onPress={() => toggleMergeSelection(request.id, match.id)}>
                                 <View style={[styles.collaboratorChipRow, { justifyContent: 'space-between' }]}>
                                   <Text variant="bodySmall">{match.confidenceScore}% · {match.confidenceLabel}</Text>
-                                  <Chip compact icon={selected ? 'check-circle-outline' : 'circle-outline'}>
+                                  <StatusBadge icon={selected ? 'check-circle-outline' : 'circle-outline'}>
                                     {selected ? t(K.treeSettings.mergeChoice) : t(K.treeSettings.skipMergeChoice)}
-                                  </Chip>
+                                  </StatusBadge>
                                 </View>
                               </Pressable>
                               <ProgressBar progress={match.confidenceScore / 100} style={{ marginTop: 4, height: 8, borderRadius: 999 }} />

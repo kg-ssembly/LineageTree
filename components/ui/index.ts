@@ -6,3 +6,4 @@ export { EmptyState } from './empty-state';
 export { PersonPortrait } from './person-portrait';
 export { AdaptiveDialog } from './adaptive-dialog';
 export { buildFocusRingCss, useWebFocusRing } from './web-focus-ring';
+export { StatusBadge } from './status-badge';

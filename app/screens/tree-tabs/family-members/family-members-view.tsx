@@ -12,7 +12,7 @@ import {
   useTheme,
 } from 'react-native-paper';
 import { DatePickerModal } from 'react-native-paper-dates';
-import { AppSearchbar, BUTTON_CHROME, BUTTON_CONTENT_CHROME, CachedImage, EmptyState, GlobalStyles, InfoDialog, Reveal, ScreenBackground } from '../../../../components';
+import { AppSearchbar, BUTTON_CHROME, BUTTON_CONTENT_CHROME, CachedImage, EmptyState, GlobalStyles, InfoDialog, Reveal, ScreenBackground, StatusBadge } from '../../../../components';
 import type { PersonGender, PersonRecord } from '../../../../components/dto/person';
 import {
   formatPersonDate,
@@ -30,6 +30,8 @@ import { ListSkeleton } from '../../../../components/skeleton';
 
 const dialogChrome = GlobalStyles.dialogChrome;
 const styles = GlobalStyles.treeDetail;
+// Same footprint as a Paper IconButton, but not a button: the whole row is the button.
+const rowChevronStyle = { width: 40, height: 40, margin: 6, alignItems: 'center', justifyContent: 'center' } as const;
 
 type MemberFilters = {
   gender: 'all' | PersonGender;
@@ -294,8 +296,8 @@ export function FamilyMembersView({
           <View style={styles.memberListInfo}>
             <View style={styles.personNameRow}>
               <Text variant="titleMedium">{formatPersonName(person)}</Text>
-              {isCurrentUsersPerson ? <Chip compact icon="account">{t(K.common.you)}</Chip> : null}
-              {awaiting ? <Chip compact icon="clock-outline" textStyle={{ color: theme.colors.primary }}>{pendingLabel}</Chip> : null}
+              {isCurrentUsersPerson ? <StatusBadge icon="account">{t(K.common.you)}</StatusBadge> : null}
+              {awaiting ? <StatusBadge icon="clock-outline" textStyle={{ color: theme.colors.primary }}>{pendingLabel}</StatusBadge> : null}
             </View>
             <Text variant="bodySmall" style={[styles.collaboratorMeta, { color: theme.colors.onSurfaceVariant, marginTop: 6 }]}>
               {[person.birthDate ? formatPersonDate(person.birthDate) : null, getPersonPresenceLabel(person)]
@@ -304,13 +306,16 @@ export function FamilyMembersView({
             </Text>
           </View>
           <View style={styles.memberListTrailing}>
-            <IconButton icon="chevron-right" disabled accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+            <View style={rowChevronStyle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <MaterialCommunityIcons name="chevron-right" size={24} color={theme.colors.onSurfaceDisabled} />
+            </View>
           </View>
         </Pressable>
       </Reveal>
     );
   }, [
     currentAssignedPerson?.id,
+    theme.colors.onSurfaceDisabled,
     openPersonProfile,
     personStates,
     t,

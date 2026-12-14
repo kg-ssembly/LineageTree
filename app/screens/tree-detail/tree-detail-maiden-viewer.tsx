@@ -179,7 +179,9 @@ export function TreeDetailMaidenViewer({
                                 {getPersonLifeSpanLabel(person)}
                               </Text>
                             </View>
-                            <IconButton icon="chevron-right" size={18} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+                            <View style={{ width: 34, height: 34, margin: 6, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                              <MaterialCommunityIcons name="chevron-right" size={18} color={theme.colors.onSurfaceVariant} />
+                            </View>
                           </SectionCard>
                         </Pressable>
                       );

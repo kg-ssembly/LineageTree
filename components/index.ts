@@ -20,4 +20,4 @@ export { default as StartupModal } from './startup-modal';
 export { MaidenTreeSuggestionDialog } from './maiden-tree-suggestion-dialog';
 export { default as TreeFormDialog } from './tree-form-dialog';
 export { BUTTON_CHROME, BUTTON_CONTENT_CHROME, getThemeChrome, GlobalStyles } from '../constants/styles';
-export { EmptyState, PanelSurface, ScreenBackground, SectionCard, TabStripCard, type ScreenBackgroundVariant } from './ui';
+export { EmptyState, PanelSurface, ScreenBackground, SectionCard, StatusBadge, TabStripCard, type ScreenBackgroundVariant } from './ui';

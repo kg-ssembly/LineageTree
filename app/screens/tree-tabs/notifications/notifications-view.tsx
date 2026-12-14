@@ -15,7 +15,7 @@ import {
   Text,
   useTheme,
 } from 'react-native-paper';
-import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, GlobalStyles, InfoDialog, Reveal, SectionCard } from '../../../../components';
+import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, GlobalStyles, InfoDialog, Reveal, SectionCard, StatusBadge } from '../../../../components';
 import type { NotificationActivityState } from '../../../../components/dto/notification';
 import type { MainTabParamList } from '../../../../components/dto/navigation';
 import { useI18n } from '../../../../hooks/use-i18n';
@@ -519,9 +519,9 @@ export function NotificationsView({
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                <Chip compact style={{ height: 28 }}>
+                <StatusBadge style={{ minHeight: 28 }}>
                   {complete ? t(K.treeTabs.update) : t(K.treeTabs.yourResponse)}
-                </Chip>
+                </StatusBadge>
                 <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }} numberOfLines={1}>
                   {categoryLabel}{item.treeName ? ` · ${item.treeName}` : ''}
                 </Text>
@@ -730,10 +730,10 @@ export function NotificationsView({
                           style={{ margin: 0 }}
                         />
                         <View style={[styles.collaboratorChipRow, { justifyContent: 'flex-end' }]}>
-                          {(item.notificationId && !item.opened && !item.seen) || (item.kind === 'memory' && !item.actioned) ? <Chip compact>{t(K.notifications.new)}</Chip> : null}
+                          {(item.notificationId && !item.opened && !item.seen) || (item.kind === 'memory' && !item.actioned) ? <StatusBadge>{t(K.notifications.new)}</StatusBadge> : null}
 
 
-                        {item.status ? <Chip compact>{t(({ pending: 'Awaiting response', applied: 'Saved to the tree', approved: 'Approved', rejected: 'Declined', 'changes-requested': 'Changes requested', accepted: 'Accepted', undone: 'Reversed' } as Record<string, string>)[item.status] ?? item.status)}</Chip> : null}
+                        {item.status ? <StatusBadge>{t(({ pending: 'Awaiting response', applied: 'Saved to the tree', approved: 'Approved', rejected: 'Declined', 'changes-requested': 'Changes requested', accepted: 'Accepted', undone: 'Reversed' } as Record<string, string>)[item.status] ?? item.status)}</StatusBadge> : null}
                         </View>
                       </View>
                     </View>
