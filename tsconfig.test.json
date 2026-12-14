@@ -24,7 +24,8 @@
     "components/dto/merge.ts",
     "components/dto/person.ts",
     "components/dto/relationship.ts",
-    "components/dto/tree.ts"
+    "components/dto/tree.ts",
+    "components/tree-search.ts"
   ],
   "exclude": [
     "node_modules",

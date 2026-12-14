@@ -2,6 +2,7 @@ import { FieldPath, type Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { mapPersonData, mapRelationshipData } from '../shared/admin-family-tree-utils';
 import { consumeLimit } from './request-limits';
+import { matchesTreeSearch } from '../../../components/tree-search';
 
 export async function readTreeGraph(db: Firestore, actor: string, input: { treeId: string; personId?: string; direction?: 'parents' | 'children' | 'spouses'; cursor?: string; mode?: 'page' | 'search' | 'edges' | 'connect'; term?: string }) {
   if (!input.treeId || input.treeId.includes('/') || input.personId?.includes('/')) throw new HttpsError('invalid-argument', 'Choose a tree and person.');
@@ -26,8 +27,8 @@ export async function readTreeGraph(db: Firestore, actor: string, input: { treeI
     const snapshot = await query.get();
     const people = snapshot.docs.map(d => mapPersonData(d.id, d.data()));
     // Page search returns a bounded projection; callers can continue scanning without loading profile assets.
-    const term = String(input.term ?? '').trim().toLocaleLowerCase();
-    return { people: input.mode === 'search' ? people.filter(p => `${p.firstName} ${p.middleNames} ${p.lastName}`.toLocaleLowerCase().includes(term)).map(p => ({ ...p, notes: '', photos: [], lifeEvents: [] })) : people,
+    const term = String(input.term ?? '').trim();
+    return { people: input.mode === 'search' ? people.filter(p => matchesTreeSearch(p, term)).map(p => ({ ...p, notes: '', photos: [], lifeEvents: [] })) : people,
       relationships: [], cursor: snapshot.size === pageSize ? snapshot.docs.at(-1)!.id : null, more: {}, totalPeople };
   }
   let personId = input.personId;

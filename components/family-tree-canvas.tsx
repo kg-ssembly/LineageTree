@@ -33,6 +33,7 @@ import {
   PanResponderGestureState,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -41,7 +42,7 @@ import { Button, Chip, IconButton, Text, useTheme } from 'react-native-paper';
 import { AppSearchbar } from './app-searchbar';
 import { translate } from '../i18n';
 import { I18N_KEYS as K } from '../i18n/keys';
-import Svg, { Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { PersonRecord } from './dto/person';
 import {
@@ -51,6 +52,7 @@ import type { RelationshipRecord } from './dto/relationship';
 import { GlobalStyles } from '../constants/styles';
 
 import { connectorOnPath } from './tree-exploration';
+import { searchTreePeople } from './tree-search';
 import { layoutFamilyTree } from './family-tree-layout';
 import { buildConnectors } from './family-tree-connectors';
 import { createViewportIndex } from './family-tree-viewport';
@@ -72,6 +74,10 @@ import { Checkbox } from 'react-native-paper';
 import { PersonPortrait } from './ui/person-portrait';
 
 const styles = GlobalStyles.familyTreeCanvas;
+const LONG_NAME_TOOLTIP_THRESHOLD = 22;
+const MINIMAP_WIDTH = 168;
+const MINIMAP_HEIGHT = 112;
+const MINIMAP_MIN_PEOPLE = 12;
 
 // ---- Tunables ----
 const COMPACT_LAYOUT: LayoutConstants = { ...DEFAULT_LAYOUT_CONSTANTS, NODE_WIDTH: 208, NODE_HEIGHT: 152, HORIZONTAL_GAP: 32 };
@@ -485,6 +491,11 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
           </View>
         </View>
       </Pressable>
+      {isInspected && formatPersonNodeTitle(person, showMaidenFamilyInNodeTitle).length > LONG_NAME_TOOLTIP_THRESHOLD ? (
+        <View pointerEvents="none" style={[styles.nameTooltip, { backgroundColor: primaryColor, bottom: C.NODE_HEIGHT + 6, minWidth: C.NODE_WIDTH }]}>
+          <Text variant="labelMedium" style={{ color: onPrimaryColor }}>{formatPersonNodeTitle(person, showMaidenFamilyInNodeTitle)}</Text>
+        </View>
+      ) : null}
       {hasHiddenParents ? <Button compact mode="contained-tonal" icon="arrow-up" onPress={() => onShowParents?.(person.id)} style={{ position: 'absolute', top: -48, width: C.NODE_WIDTH }} contentStyle={{ minHeight: 44 }} accessibilityLabel={translate('Show parents') + ': ' + formatPersonName(person)}>{translate('Show parents')}</Button> : null}
       {moreCount > 0 ? <Button compact mode="contained-tonal" icon="plus" accessibilityLabel={translate(moreCount === 1 ? 'Show 1 more child' : 'Show {count} more children').replace('{count}', String(moreCount))} onPress={() => onReveal?.(person.id)} style={{ position: 'absolute', bottom: 0, width: C.NODE_WIDTH }} contentStyle={{ minHeight: 44 }}>
         {translate(moreCount === 1 ? 'Show 1 more child' : 'Show {count} more children').replace('{count}', String(moreCount))}
@@ -628,8 +639,7 @@ function FamilyTreeCanvas({
 
   // ---- Surname clustering ----
   const searchResults = useMemo(() => {
-    const query = searchQuery.trim().toLocaleLowerCase();
-    return query ? (searchPeople ?? renderedPeople).filter((person) => formatPersonName(person).toLocaleLowerCase().includes(query)).slice(0, 5) : [];
+    return searchTreePeople(searchPeople ?? renderedPeople, searchQuery);
   }, [renderedPeople, searchQuery, searchPeople]);
   const surnameClusters = useMemo(
     () => buildSurnameClusters(renderedPeople, currentTreeId),
@@ -814,6 +824,13 @@ function FamilyTreeCanvas({
         height: Math.max(maxY - minY, C.NODE_HEIGHT),
       };
   }, [positionedPeople, allConnectors, contentWidth, contentHeight, C]);
+
+  // Each distinct row of cards is one generation, counted from the oldest row shown.
+  const generationRows = useMemo(() => {
+    const rows = new Map<number, number>();
+    positionedPeople.forEach(({ x, y }) => rows.set(y, Math.min(rows.get(y) ?? Infinity, x)));
+    return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([y, minX], index) => ({ y, minX, generation: index + 1 }));
+  }, [positionedPeople]);
 
   const isLargeTreeMode = clusterPeople.length >= LARGE_TREE_NODE_THRESHOLD
     || allConnectors.length >= LARGE_TREE_CONNECTOR_THRESHOLD;
@@ -1188,7 +1205,7 @@ function FamilyTreeCanvas({
         <View style={[styles.floatingHintCard, { backgroundColor: theme.colors.surface, width: searchExpanded ? 360 : 'auto', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 28 }]}>
           {searchExpanded ? <AppSearchbar
             autoFocus
-            placeholder={t('Find a family member')}
+            placeholder={t(K.tree.searchPlaceholder)}
             accessibilityLabel={t('Find a family member')}
             value={searchQuery}
             onChangeText={changeSearchQuery}
@@ -1217,14 +1234,14 @@ function FamilyTreeCanvas({
             <IconButton icon="magnify" size={23} accessibilityLabel={t('Find a family member')} onPress={() => setSearchExpanded(true)} style={{ margin: 0, width: 44, height: 44 }} />
           </View>}
           {searchExpanded && searchQuery.trim() ? (
-            <View style={{ marginTop: 8 }}>
+            <ScrollView style={{ marginTop: 8, maxHeight: 320 }} keyboardShouldPersistTaps="handled">
               {searchResults.map((person) => (
-                <Button key={person.id} icon="account-search-outline" contentStyle={{ justifyContent: 'flex-start' }} onPress={() => { if (onSearchPerson) { changeSearchQuery(''); onSearchPerson(person.id); } else focusPerson(person, mode); }}>
-                  {formatPersonName(person)}
+                <Button key={person.id} icon="account-search-outline" contentStyle={{ justifyContent: 'flex-start' }} labelStyle={{ textAlign: 'left' }} onPress={() => { if (onSearchPerson) { changeSearchQuery(''); onSearchPerson(person.id); } else focusPerson(person, mode); }}>
+                  {[formatPersonName(person), person.maidenName?.trim() ? `(${t(K.tree.nee)} ${person.maidenName.trim()})` : '', person.birthDate?.slice(0, 4) ?? ''].filter(Boolean).join(' · ')}
                 </Button>
               ))}
               {searchLoading ? <Text variant="bodySmall" accessibilityLiveRegion="polite">{t('Finding family members…')}</Text> : searchResults.length === 0 ? <Text variant="bodySmall">{t('No family members found')}</Text> : null}
-            </View>
+            </ScrollView>
           ) : null}
         </View>
         <View style={[styles.floatingControlsCard, { backgroundColor: theme.colors.surface, borderWidth: 0, borderRadius: 28 }]}>
@@ -1250,6 +1267,59 @@ function FamilyTreeCanvas({
         onPress={() => setHiddenLineKinds(current => { const next = new Set(current); if (next.has(option.key)) next.delete(option.key); else next.add(option.key); return next; })} />)}
     </AdaptiveDialog>
   );
+
+  const renderMinimap = () => {
+    const { width: vw, height: vh } = activeViewportSize;
+    if (Platform.OS !== 'web' || vw < 640 || vh < 360 || positionedPeople.length < MINIMAP_MIN_PEOPLE) return null;
+    const mapScale = Math.min(MINIMAP_WIDTH / contentBounds.width, MINIMAP_HEIGHT / contentBounds.height);
+    const toMapX = (x: number) => (x - contentBounds.minX) * mapScale;
+    const toMapY = (y: number) => (y - contentBounds.minY) * mapScale;
+    const viewLeft = -pan.x;
+    const viewTop = -pan.y;
+    const viewWidth = vw / scale;
+    const viewHeight = vh / scale;
+    const mapWidth = contentBounds.width * mapScale;
+    const mapHeight = contentBounds.height * mapScale;
+    const jumpTo = (locationX: number, locationY: number) => {
+      const centerX = contentBounds.minX + locationX / mapScale;
+      const centerY = contentBounds.minY + locationY / mapScale;
+      const nextPan = { x: -(centerX - viewWidth / 2), y: -(centerY - viewHeight / 2) };
+      scheduleViewportState(clampPanToViewport(nextPan, scale, vw, vh), scale);
+    };
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t(K.tree.treeOverview)}
+        onPress={(event) => jumpTo(event.nativeEvent.locationX, event.nativeEvent.locationY)}
+        style={[styles.minimap, { width: mapWidth + 12, height: mapHeight + 12, backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}
+      >
+        <Svg width={mapWidth} height={mapHeight} pointerEvents="none">
+          {positionedPeople.map(({ person, x, y }) => (
+            <Rect
+              key={person.id}
+              x={toMapX(x)}
+              y={toMapY(y)}
+              width={Math.max(2, C.NODE_WIDTH * mapScale)}
+              height={Math.max(2, C.NODE_HEIGHT * mapScale)}
+              rx={1}
+              fill={person.id === highlightedPersonId || person.id === currentUserPersonId ? theme.colors.primary : theme.colors.outline}
+              opacity={person.id === highlightedPersonId || person.id === currentUserPersonId ? 1 : 0.55}
+            />
+          ))}
+          <Rect
+            x={Math.max(0, toMapX(viewLeft))}
+            y={Math.max(0, toMapY(viewTop))}
+            width={Math.min(mapWidth, viewWidth * mapScale)}
+            height={Math.min(mapHeight, viewHeight * mapScale)}
+            fill={theme.colors.primary}
+            fillOpacity={0.08}
+            stroke={theme.colors.primary}
+            strokeWidth={1.5}
+          />
+        </Svg>
+      </Pressable>
+    );
+  };
 
   const renderViewport = (mode: 'inline' | 'fullscreen', viewportStyle?: object) => (
       <View
@@ -1318,6 +1388,14 @@ function FamilyTreeCanvas({
             ))}
           </Svg>
 
+          {generationRows.length > 1 && scale >= 0.3 ? generationRows.map(({ y, minX, generation }) => (
+            <View key={`generation-${y}`} pointerEvents="none" style={[styles.generationLabel, { left: minX - 132, top: y + C.NODE_HEIGHT / 2 - 12 }]}>
+              <Text variant="labelSmall" numberOfLines={1} style={[styles.generationLabelText, { color: theme.colors.onSurfaceVariant, backgroundColor: theme.colors.surfaceVariant }]}>
+                {t(K.tree.generationLabel).replace('{count}', String(generation))}
+              </Text>
+            </View>
+          )) : null}
+
           {visiblePeople.map(({ person, x, y }) => {
             return (
                 <PersonNode
@@ -1356,7 +1434,7 @@ function FamilyTreeCanvas({
           })}
         </Animated.View>
 
-
+        {renderMinimap()}
         {floatingControls ? renderFloatingControls(mode) : null}
       </View>
   );

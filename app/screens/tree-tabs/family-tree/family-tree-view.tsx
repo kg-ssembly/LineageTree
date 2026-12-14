@@ -10,6 +10,8 @@ import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import type { SharedTabProps } from '../shared';
 
+import { computeRelationshipInsight } from '../../../../providers/relationship-intelligence';
+import { formatPersonName } from '../../../../components/person-formatting';
 import { branchIds, hiddenParentIds, hiddenChildIds, describeFamilyStep, lineageIds, scopeIds, relationshipPath, type TreeScope } from '../../../../components/tree-exploration';
 
 const styles = GlobalStyles.treeDetail;
@@ -67,14 +69,39 @@ export function FamilyTreeView({
   const [traceFrom, setTraceFrom] = useState<string | null>(null);
   const [traceTo, setTraceTo] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ personId: string; token: number }>();
+  // "How are we related?" mode: taps pick people instead of opening quick actions.
+  const [relateMode, setRelateMode] = useState(false);
   useEffect(() => {
     setSelectedId(null); setRootId(null); setScope('branch'); setCollapsed([]); setRevealed([]);
-    setTraceFrom(null); setTraceTo(null); setFocusRequest(undefined);
+    setTraceFrom(null); setTraceTo(null); setFocusRequest(undefined); setRelateMode(false);
   }, [selectedTree.id]);
   const peopleById = useMemo(() => new Map(people.map(p => [p.id, p])), [people]);
   const focusRoot = rootId ?? currentAssignedPerson?.id ?? people[0]?.id ?? '';
   const path = useMemo(() => traceFrom && traceTo ? relationshipPath(traceFrom, traceTo, relationships) : null, [traceFrom, traceTo, relationships]);
-  const pathIds = useMemo(() => path ? [traceFrom!, ...path.map(step => step.to)] : undefined, [path, traceFrom]);
+  const insight = useMemo(() => relateMode && traceFrom && traceTo
+    ? computeRelationshipInsight(people, relationships, traceFrom, traceTo, { kinshipSystem: selectedTree.kinshipSystem })
+    : null, [relateMode, traceFrom, traceTo, people, relationships, selectedTree.kinshipSystem]);
+  const pathIds = useMemo(() => {
+    if (insight?.pathPersonIds.length) return insight.pathPersonIds;
+    return path ? [traceFrom!, ...path.map(step => step.to)] : undefined;
+  }, [insight, path, traceFrom]);
+  const relateSummary = useMemo(() => {
+    if (!relateMode) return '';
+    const from = traceFrom ? peopleById.get(traceFrom) : undefined;
+    const to = traceTo ? peopleById.get(traceTo) : undefined;
+    if (!from) return t(K.tree.pickFirstPerson);
+    if (!to) return t(K.tree.pickSecondPerson, { name: formatPersonName(from) });
+    if (!insight && !path) return t(K.tree.noRecordedConnection, { fromName: formatPersonName(from), toName: formatPersonName(to) });
+    const steps = insight ? insight.pathPersonIds.length - 1 : path!.length;
+    const relation = insight?.relationship;
+    return [relation ? t(K.tree.relatedAs, { toName: formatPersonName(to), fromName: formatPersonName(from), relationship: relation }) : '', t(K.tree.connectionSteps, { count: steps })].filter(Boolean).join(' ');
+  }, [relateMode, traceFrom, traceTo, peopleById, insight, path, t]);
+  const startRelateMode = () => { void load(async () => {
+    await loadCompleteTreeGraph(selectedTree.id);
+    setRelateMode(true); setScope('full'); setRevealed([]); setCollapsed([]); setSelectedId(null);
+    setTraceFrom(currentAssignedPerson?.id ?? null); setTraceTo(null);
+  }, 'Loading the full tree…'); };
+  const stopRelateMode = () => { setRelateMode(false); setTraceFrom(null); setTraceTo(null); };
   const scoped = useMemo(() => {
     const base = scope === 'ancestors' || scope === 'descendants' ? branchIds(focusRoot, relationships, scope) : scopeIds(focusRoot, relationships, scope);
     if (base) revealed.forEach(id => base.add(id));
@@ -123,7 +150,14 @@ export function FamilyTreeView({
     setTraceFrom(sourceId || null); setTraceTo(sourceId && sourceId !== personId ? personId : null);
     setFocusRequest({ personId, token: Date.now() });
   }, 'Finding the connection to this person…'); };
-  const selectPerson = (person: typeof people[number]) => { void load(async () => {
+  const selectPerson = (person: typeof people[number]) => {
+    if (relateMode) {
+      if (!traceFrom || traceTo) { setTraceFrom(person.id); setTraceTo(null); }
+      else setTraceTo(person.id);
+      setFocusRequest({ personId: person.id, token: Date.now() });
+      return;
+    }
+    void load(async () => {
     if (traceFrom && !traceTo) await loadCompleteTreeGraph(selectedTree.id);
     const relationships = useTreeStore.getState().relationships;
     const peopleById = new Map(useTreeStore.getState().people.map(p => [p.id, p]));
@@ -163,7 +197,13 @@ export function FamilyTreeView({
       <ScreenBackground variant="soft-circles" />
       <SharedLoader visible={isFocused && (pageLoading || loadingTreeData)} label={t(pageLoading ? pageLoadingLabel : 'Loading your family branch…')} />
       {pageError ? <Text accessibilityRole="alert" style={{padding: 12, color: theme.colors.error}}>{pageError} {t('Use the same control to retry.')}</Text> : null}
-      {collapsed.length > 0 || traceFrom ? <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
+      {relateMode ? <View style={{ paddingHorizontal: 12, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <Text variant="titleSmall">{t(K.tree.howAreWeRelated)}</Text>
+        <Text style={{ flex: 1, minWidth: 200 }} accessibilityLiveRegion="polite">{relateSummary}</Text>
+        {traceTo ? <Button compact onPress={() => { setTraceFrom(null); setTraceTo(null); }}>{t(K.tree.compareSomeoneElse)}</Button> : null}
+        <Button compact icon="close" onPress={stopRelateMode}>{t(K.tree.exitRelateMode)}</Button>
+      </View> : null}
+      {!relateMode && (collapsed.length > 0 || traceFrom) ? <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
         {collapsed.length ? <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>{collapsed.map(id => <Button key={id} compact icon="unfold-more-horizontal" onPress={() => setCollapsed(current => current.filter(item => item !== id))}>{peopleById.get(id)?.firstName}: {hiddenChildIds(id, relationships, visibleIds).length} {t('more children')}</Button>)}</ScrollView> : null}
         {traceFrom ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ flex: 1 }} accessibilityLiveRegion="polite">{traceTo ? path ? t('The highlighted line shows the recorded connection.') : t('No connection is recorded between these people.') : t('Select another person on the tree to trace your connection.')}</Text><IconButton icon="close" accessibilityLabel={t('Clear relationship trace')} onPress={() => { setTraceFrom(null); setTraceTo(null); }} /></View> : null}
       </View> : null}
@@ -192,7 +232,8 @@ export function FamilyTreeView({
           relationships={visibleRelationships}
           currentTreeId={selectedTree.id}
           onPressPerson={selectPerson}
-          highlightedPersonId={selectedId ?? undefined}
+          highlightedPersonId={relateMode ? traceTo ?? traceFrom ?? undefined : selectedId ?? undefined}
+          searchControls={people.length > 1 ? <><Text numberOfLines={1} variant="titleSmall" style={{ color: theme.colors.primary, flexShrink: 1, paddingHorizontal: 8 }}>{selectedTree.name}</Text><IconButton icon="account-switch-outline" selected={relateMode} mode={relateMode ? 'contained-tonal' : undefined} size={22} accessibilityLabel={t(K.tree.howAreWeRelated)} onPress={() => (relateMode ? stopRelateMode() : startRelateMode())} style={{ margin: 0, width: 44, height: 44 }} /></> : undefined}
           highlightedPathIds={pathIds}
           focusRequest={focusRequest}
           viewportStorageKey={`${selectedTree.id}:${scope}:${focusRoot}`}
@@ -205,6 +246,7 @@ export function FamilyTreeView({
             { key: 'branch', label: 'Family branch', icon: 'family-tree', selected: scope === 'branch', onPress: () => changeScope('branch') },
             { key: 'ancestors', label: 'Ancestors', icon: 'arrow-up-bold-outline', selected: scope === 'ancestors', onPress: () => changeScope('ancestors') },
             { key: 'descendants', label: 'Descendants', icon: 'arrow-down-bold-outline', selected: scope === 'descendants', onPress: () => changeScope('descendants') },
+            { key: 'relate', label: t(K.tree.howAreWeRelated), icon: 'account-switch-outline', selected: relateMode, onPress: () => (relateMode ? stopRelateMode() : startRelateMode()) },
             ...(selectedId && selectedId !== focusRoot ? [{ key: 'focus-branch', label: 'Focus family branch', icon: 'crosshairs-gps', onPress: () => focusBranch(selectedId) }] : []),
           ]}
           fillAvailableSpace

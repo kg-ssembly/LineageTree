@@ -2084,6 +2084,37 @@ export class GlobalStyles {
             color: F.onSurfaceVariant,
             marginTop: 4,
         },
+        nameTooltip: {
+            position: 'absolute',
+            left: 0,
+            maxWidth: 320,
+            borderRadius: 8,
+            paddingHorizontal: 10,
+            paddingVertical: 6,
+            zIndex: 20,
+            elevation: 6,
+        },
+        generationLabel: {
+            position: 'absolute',
+            width: 120,
+            alignItems: 'flex-end',
+        },
+        generationLabelText: {
+            borderRadius: 12,
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            overflow: 'hidden',
+        },
+        minimap: {
+            position: 'absolute',
+            left: 12,
+            bottom: 12,
+            padding: 6,
+            borderRadius: 10,
+            borderWidth: 1,
+            zIndex: 5,
+            elevation: 5,
+        },
     });
 
     static readonly login = StyleSheet.create({
