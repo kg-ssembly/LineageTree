@@ -266,6 +266,16 @@ export function subscribeToApprovalRequests(treeId: string, onChange: (records: 
   return subscribeToActivity('ApprovalRequests', query(collection(db, APPROVAL_REQUESTS_COLLECTION), where('treeId', '==', treeId)), mapApprovalRequest, onChange, onError, 80, where('status', '==', 'pending'));
 }
 
+/** Approval requests that target one person (their edits). Relationship changes come from the tree's request feed. */
+export async function loadPersonApprovalHistory(treeId: string, personId: string): Promise<ApprovalRequest[]> {
+  const snapshot = await getDocs(query(
+    collection(db, APPROVAL_REQUESTS_COLLECTION),
+    where('treeId', '==', treeId),
+    where('targetId', '==', personId),
+  ));
+  return snapshot.docs.map(mapApprovalRequest);
+}
+
 export function subscribeToMergeRequests(treeId: string, onChange: (records: MergeRequestRecord[]) => void, onError?: (error: Error) => void) {
   return subscribeToActivity('MergeRequests', query(collection(db, MERGE_REQUESTS_COLLECTION), or(where('sourceTreeId', '==', treeId), where('targetTreeId', '==', treeId))), mapMergeRequest, onChange, onError, 80, where('status', 'in', ['pending', 'changes-requested', 'approved']));
 }

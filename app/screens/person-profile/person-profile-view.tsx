@@ -49,6 +49,7 @@ import {
 } from '../profile-shared';
 import { getFamilyMemberCardStyle } from '../profile-shared/profile-card-shared';
 import { MemberProfileSection } from './sections/member-profile-section';
+import { ChangeHistorySection } from './sections/change-history-section';
 import { resolveInitialProfileTab, resolveInitialMemorySectionTab, getRelationshipModeForPerson, getPathRelationLabel, buildPersonMutationPayload, getDescendantIds, getAscendantIds, helperDialogCopy, type Props, type ConfirmState, type RelationshipDialogState, type LifeEventDialogState, type MaidenTreeSuggestionState, type HelperDialogKey, type PersonProfileTabKey } from './person-profile-model';
 
 const dialogChrome = GlobalStyles.dialogChrome;
@@ -1010,6 +1011,7 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
             }}
           />
         ) : null}
+        {activeTab === 'biography' ? <ChangeHistorySection person={person} people={people} /> : null}
 
         {activeTab === 'relationships' ? (
           <PersonRelationshipsSection
