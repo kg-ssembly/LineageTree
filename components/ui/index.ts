@@ -5,3 +5,4 @@ export { PanelSurface } from './panel-surface';
 export { EmptyState } from './empty-state';
 export { PersonPortrait } from './person-portrait';
 export { AdaptiveDialog } from './adaptive-dialog';
+export { buildFocusRingCss, useWebFocusRing } from './web-focus-ring';

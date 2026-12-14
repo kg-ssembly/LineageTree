@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Menu, Text } from 'react-native-paper';
 import type { MainTabParamList, RootStackParamList } from '../../../components/dto/navigation';
 import { I18N_KEYS as K } from '../../../i18n/keys';
+import { useWebFocusRing } from '../../../components/ui';
 import type { useMainScreenController } from './main-controller';
 import type { SharedTabProps } from '../tree-tabs/shared';
 
@@ -42,15 +43,9 @@ const TAB_LABELS: Record<keyof MainTabParamList, string> = {
   myProfile: K.navigation.profile,
 };
 
-const NAVBAR_FOCUS_RESET = {
-  outlineStyle: 'solid' as const,
-  outlineWidth: 0,
-  outlineColor: 'transparent',
-};
-
 function TreeSwitcher({ controller, onManageTrees }: { controller: ReturnType<typeof useMainScreenController>; onManageTrees: () => void }) {
   const [treeMenuVisible, setTreeMenuVisible] = useState(false);
-  return (          <Menu visible={treeMenuVisible} onDismiss={() => setTreeMenuVisible(false)} anchor={<Button icon="chevron-down" compact style={NAVBAR_FOCUS_RESET} onPress={() => setTreeMenuVisible(true)}>{controller.selectedTree?.name ?? controller.t('Choose tree')}</Button>}>
+  return (          <Menu visible={treeMenuVisible} onDismiss={() => setTreeMenuVisible(false)} anchor={<Button icon="chevron-down" compact accessibilityLabel={`${controller.t('Choose tree')}: ${controller.selectedTree?.name ?? ''}`} onPress={() => setTreeMenuVisible(true)}>{controller.selectedTree?.name ?? controller.t('Choose tree')}</Button>}>
             {(controller.sharedTabProps?.trees ?? []).map(tree => <Menu.Item key={tree.id} title={tree.name} leadingIcon={tree.id === controller.selectedTree?.id ? 'check' : 'family-tree'} onPress={() => { setTreeMenuVisible(false); void controller.sharedTabProps?.onSwitchTree?.(tree); }} />)}
             <Menu.Item title={controller.t('Manage trees')} leadingIcon="cog-outline" onPress={() => { setTreeMenuVisible(false); controller.sharedTabProps?.onOpenTreeSettingsTarget?.({ tab: 'trees', mode: 'trees', itemId: '' }); onManageTrees(); }} />
           </Menu>);
@@ -75,18 +70,18 @@ function MobileMainTabBar({ state, navigation, controller }: BottomTabBarProps &
       {(['home', 'members', 'tree', 'notifications'] as const).map(name => {
         const selected = activeName === name;
         const centre = name === 'tree';
-        const label = name === 'notifications' ? controller.t('Inbox') : controller.t(TAB_LABELS[name]);
-        return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name === 'notifications' ? `${controller.t('Notifications')}, ${controller.notificationBadgeCount} ${controller.t('need your response')}` : label} accessibilityState={{ selected }} onPress={() => navigate(name)} style={[NAVBAR_FOCUS_RESET, { flex: 1, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
+        const label = controller.t(TAB_LABELS[name]);
+        return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name === 'notifications' ? `${controller.t('Notifications')}, ${controller.notificationBadgeCount} ${controller.t('need your response')}` : label} accessibilityState={{ selected }} onPress={() => navigate(name)} style={[{ flex: 1, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
           <View style={{ width: centre ? 48 : 32, height: centre ? 48 : 30, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.primaryContainer : colors.surface, marginTop: centre ? -8 : 0 }}>
             <MaterialCommunityIcons name={TAB_ICONS[name] as never} size={centre ? 27 : 23} color={selected ? colors.primary : colors.onSurfaceVariant} />
             {name === 'notifications' && controller.notificationBadgeCount > 0 ? <View style={[webTabBarStyles.badge, webTabBarStyles.iconBadge, { backgroundColor: colors.primary }]}><Text variant="labelSmall" style={{ color: colors.onPrimary }}>{controller.notificationBadgeCount > 99 ? '99+' : controller.notificationBadgeCount}</Text></View> : null}
           </View>
-          <Text variant="labelSmall" style={{ color: selected ? colors.primary : colors.onSurfaceVariant }}>{label}</Text>
+          <Text variant="labelSmall" numberOfLines={1} style={[mobileTabLabelStyle, { color: selected ? colors.primary : colors.onSurfaceVariant }]}>{label}</Text>
         </Pressable>;
       })}
       <View style={{ flex: 1 }}>
         <Menu visible={moreVisible} onDismiss={() => setMoreVisible(false)} anchorPosition="top" anchor={
-          <Pressable accessibilityRole="button" accessibilityLabel={controller.t('More options')} accessibilityState={{ expanded: moreVisible }} onPress={() => setMoreVisible(true)} style={[NAVBAR_FOCUS_RESET, { minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={controller.t('More options')} accessibilityState={{ expanded: moreVisible }} onPress={() => setMoreVisible(true)} style={[{ minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
             <MaterialCommunityIcons name="dots-horizontal" size={26} color={['myProfile', 'treeSettings'].includes(activeName) ? colors.primary : colors.onSurfaceVariant} />
             <Text variant="labelSmall">{controller.t('More')}</Text>
           </Pressable>
@@ -154,12 +149,10 @@ function WebMainTabBar({
         <Pressable
           onPress={handleNotificationsPress}
           accessibilityRole="tab"
-          accessibilityLabel={controller.t(K.notifications.notifications)}
+          accessibilityLabel={controller.notificationBadgeCount > 0 ? `${controller.t(K.notifications.notifications)}, ${controller.notificationBadgeCount} ${controller.t('need your response')}` : controller.t(K.notifications.notifications)}
           accessibilityState={isNotificationsFocused ? { selected: true } : {}}
           style={[
-            NAVBAR_FOCUS_RESET,
             webTabBarStyles.menuChip,
-            webTabBarStyles.iconChip,
             {
               backgroundColor: isNotificationsFocused ? controller.theme.colors.primaryContainer : controller.theme.colors.surface,
             },
@@ -170,6 +163,9 @@ function WebMainTabBar({
             size={18}
             color={isNotificationsFocused ? controller.theme.colors.primary : controller.theme.colors.onSurfaceVariant}
           />
+          <Text variant="labelLarge" style={{ color: isNotificationsFocused ? controller.theme.colors.primary : controller.theme.colors.onSurfaceVariant }}>
+            {controller.t(K.notifications.notifications)}
+          </Text>
           {controller.notificationBadgeCount > 0 ? (
             <View style={[webTabBarStyles.badge, webTabBarStyles.iconBadge, { backgroundColor: controller.theme.colors.primary }]}>
               <Text variant="labelSmall" style={{ color: controller.theme.colors.onPrimary }}>
@@ -207,8 +203,7 @@ function WebMainTabBar({
               accessibilityState={isFocused ? { selected: true } : {}}
               accessibilityLabel={descriptor.options.tabBarAccessibilityLabel ?? label}
               style={[
-                NAVBAR_FOCUS_RESET,
-                webTabBarStyles.menuChip,
+                    webTabBarStyles.menuChip,
                 {
                   backgroundColor: isFocused ? controller.theme.colors.primaryContainer : controller.theme.colors.surface,
                 },
@@ -234,6 +229,8 @@ function WebMainTabBar({
     </View>
   );
 }
+
+const mobileTabLabelStyle = { fontSize: 10.5, letterSpacing: 0 };
 
 const webTabBarStyles = StyleSheet.create({
   shell: {
@@ -278,13 +275,6 @@ const webTabBarStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  iconChip: {
-    minWidth: 48,
-    height: 48,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
     position: 'relative',
   },
   badge: {
@@ -347,6 +337,7 @@ export function MainTabNavigator({
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  useWebFocusRing(controller.theme.colors.primary);
   const isDesktopWeb = Platform.OS === 'web' && width >= WEB_DESKTOP_BREAKPOINT;
   const bottomInset = Platform.OS === 'android' && insets.bottom < 24 ? 0 : insets.bottom;
 
