@@ -7,6 +7,7 @@ import { formatPersonDate } from './dto/person';
 import { useI18n } from '../hooks/use-i18n';
 import { PersonPortrait } from './ui/person-portrait';
 import { formatPersonName } from './person-form-model';
+import { I18N_KEYS as K } from '../i18n/keys';
 
 export const entryStyles = StyleSheet.create({
   section: { gap: 10 },
@@ -32,7 +33,7 @@ export function ExistingMemberChoice({ person, onPress, accessibilityLabel, disa
     <View style={entryStyles.memberText}>
       <Text variant="titleSmall" style={entryStyles.name}>{formatPersonName(person)}</Text>
       {details ? <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{details}</Text> : null}
-      <Text variant="labelMedium" style={{ color: theme.colors.primary }}>{t('Review connection')}</Text>
+      <Text variant="labelMedium" style={{ color: theme.colors.primary }}>{t(K.ui.reviewConnection)}</Text>
     </View>
     <Icon source="chevron-right" size={20} color={theme.colors.onSurfaceVariant} />
   </Pressable>;

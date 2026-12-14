@@ -469,7 +469,7 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
             </View>
         ) : isFocusedPerson ? (
             <View style={[styles.nodeBadge, { backgroundColor: primaryColor }]}>
-              <Text variant="labelSmall" style={[styles.nodeBadgeText, { color: onPrimaryColor }]}>{translate('Selected')}</Text>
+              <Text variant="labelSmall" style={[styles.nodeBadgeText, { color: onPrimaryColor }]}>{translate(K.relationship.selected)}</Text>
             </View>
         ) : badgeLabel ? (
             <View style={[styles.nodeBadge, { backgroundColor: variantSurface }]}>
@@ -486,7 +486,7 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
             </Text>
             {compactDetails ? null : (
               <>
-                <Text variant="bodySmall" style={[styles.nodeMeta, { color: variantOnSurface }]} numberOfLines={1}>{person.deathDate ? `${translate('In memory')} · ` : ''}{[person.birthDate?.slice(0, 4), person.deathDate?.slice(0, 4)].filter(Boolean).join(' – ') || getPersonLifeSpanLabel(person)}</Text>
+                <Text variant="bodySmall" style={[styles.nodeMeta, { color: variantOnSurface }]} numberOfLines={1}>{person.deathDate ? `${translate(K.personProfile.inMemory)} · ` : ''}{[person.birthDate?.slice(0, 4), person.deathDate?.slice(0, 4)].filter(Boolean).join(' – ') || getPersonLifeSpanLabel(person)}</Text>
               </>
             )}
           </View>
@@ -497,7 +497,7 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
           <Text variant="labelMedium" style={{ color: onPrimaryColor }}>{formatPersonNodeTitle(person, showMaidenFamilyInNodeTitle)}</Text>
         </View>
       ) : null}
-      {hasHiddenParents ? <Button compact mode="contained-tonal" icon="arrow-up" onPress={() => onShowParents?.(person.id)} style={{ position: 'absolute', top: -48, width: C.NODE_WIDTH }} contentStyle={{ minHeight: 44 }} accessibilityLabel={translate('Show parents') + ': ' + formatPersonName(person)}>{translate('Show parents')}</Button> : null}
+      {hasHiddenParents ? <Button compact mode="contained-tonal" icon="arrow-up" onPress={() => onShowParents?.(person.id)} style={{ position: 'absolute', top: -48, width: C.NODE_WIDTH }} contentStyle={{ minHeight: 44 }} accessibilityLabel={translate(K.ui.showParents) + ': ' + formatPersonName(person)}>{translate(K.ui.showParents)}</Button> : null}
       {moreCount > 0 ? <Button compact mode="contained-tonal" icon="plus" accessibilityLabel={translate(moreCount === 1 ? 'Show 1 more child' : 'Show {count} more children').replace('{count}', String(moreCount))} onPress={() => onReveal?.(person.id)} style={{ position: 'absolute', bottom: 0, width: C.NODE_WIDTH }} contentStyle={{ minHeight: 44 }}>
         {translate(moreCount === 1 ? 'Show 1 more child' : 'Show {count} more children').replace('{count}', String(moreCount))}
       </Button> : null}
@@ -1175,7 +1175,7 @@ function FamilyTreeCanvas({
   const renderToolsDialog = () => {
     const mode = toolsVisibleFor ?? 'inline';
 
-    return <AdaptiveDialog visible={toolsVisibleFor !== null} onDismiss={() => setToolsVisibleFor(null)} title={t('Tree tools')}>
+    return <AdaptiveDialog visible={toolsVisibleFor !== null} onDismiss={() => setToolsVisibleFor(null)} title={t(K.ui.treeTools)}>
       {moreMenuItems?.map((item) => (
         <Button key={item.key} mode={item.selected ? 'contained-tonal' : 'outlined'} icon={item.icon} accessibilityState={{ selected: item.selected }} onPress={() => {
           setToolsVisibleFor(null);
@@ -1187,11 +1187,11 @@ function FamilyTreeCanvas({
       {currentUserPersonId && renderedPeopleById.has(currentUserPersonId) ? <Button mode="outlined" icon="account-star-outline" onPress={() => {
         setToolsVisibleFor(null);
         focusPerson(renderedPeopleById.get(currentUserPersonId)!, mode);
-      }}>{t('Find me in the tree')}</Button> : null}
+      }}>{t(K.ui.findMeInTheTree)}</Button> : null}
       <Button mode="outlined" icon="fit-to-screen-outline" onPress={() => {
         setToolsVisibleFor(null);
         fitTo(activeViewportSize.width, activeViewportSize.height, undefined, mode);
-      }}>{t('Fit tree to screen')}</Button>
+      }}>{t(K.ui.fitTreeToScreen)}</Button>
       {allowFullscreen ? <Button mode="outlined" icon={mode === 'fullscreen' ? 'fullscreen-exit' : 'fullscreen'} onPress={() => {
         setToolsVisibleFor(null);
         // Native modals must unmount before the fullscreen modal opens. When both
@@ -1207,17 +1207,17 @@ function FamilyTreeCanvas({
           {searchExpanded ? <AppSearchbar
             autoFocus
             placeholder={t(K.tree.searchPlaceholder)}
-            accessibilityLabel={t('Find a family member')}
+            accessibilityLabel={t(K.ui.findAFamilyMember)}
             value={searchQuery}
             onChangeText={changeSearchQuery}
             icon="arrow-left"
             onIconPress={() => { setSearchExpanded(false); changeSearchQuery(''); Keyboard.dismiss(); }}
-            searchAccessibilityLabel={t('Close search')}
+            searchAccessibilityLabel={t(K.ui.closeSearch)}
             style={{ backgroundColor: theme.colors.surface, height: 44 }}
             inputStyle={{ minHeight: 44, fontSize: 14 }}
             traileringIcon="magnify"
             traileringIconColor={theme.colors.primary}
-            traileringIconAccessibilityLabel={t('Search family members')}
+            traileringIconAccessibilityLabel={t(K.common.searchFamilyMembers)}
             onTraileringIconPress={() => {
               const firstResult = searchResults[0];
               if (!firstResult) return;
@@ -1229,10 +1229,10 @@ function FamilyTreeCanvas({
               }
             }}
           /> : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            {!searchControls ? <Text numberOfLines={1} variant="titleSmall" style={{ color: theme.colors.primary, flexShrink: 1, paddingHorizontal: 8 }}>{activeSurnames[0] || t('Family tree')}</Text> : null}
+            {!searchControls ? <Text numberOfLines={1} variant="titleSmall" style={{ color: theme.colors.primary, flexShrink: 1, paddingHorizontal: 8 }}>{activeSurnames[0] || t(K.joinTree.familyTree)}</Text> : null}
             {searchControls}
-            <Text variant="labelSmall" accessibilityLabel={`${clusterPeople.length} ${t('visible')} / ${totalPeopleCount ?? clusterPeople.length} ${t('people')}`} style={{ color: theme.colors.onSurfaceVariant, paddingHorizontal: 4 }}>{clusterPeople.length}/{totalPeopleCount ?? clusterPeople.length}</Text>
-            <IconButton icon="magnify" size={23} accessibilityLabel={t('Find a family member')} onPress={() => setSearchExpanded(true)} style={{ margin: 0, width: 44, height: 44 }} />
+            <Text variant="labelSmall" accessibilityLabel={`${clusterPeople.length} ${t(K.ui.visible)} / ${totalPeopleCount ?? clusterPeople.length} ${t(K.ui.people)}`} style={{ color: theme.colors.onSurfaceVariant, paddingHorizontal: 4 }}>{clusterPeople.length}/{totalPeopleCount ?? clusterPeople.length}</Text>
+            <IconButton icon="magnify" size={23} accessibilityLabel={t(K.ui.findAFamilyMember)} onPress={() => setSearchExpanded(true)} style={{ margin: 0, width: 44, height: 44 }} />
           </View>}
           {searchExpanded && searchQuery.trim() ? (
             <ScrollView style={{ marginTop: 8, maxHeight: 320 }} keyboardShouldPersistTaps="handled">
@@ -1241,27 +1241,27 @@ function FamilyTreeCanvas({
                   {[formatPersonName(person), person.maidenName?.trim() ? `(${t(K.tree.nee)} ${person.maidenName.trim()})` : '', person.birthDate?.slice(0, 4) ?? ''].filter(Boolean).join(' · ')}
                 </Button>
               ))}
-              {searchLoading ? <Text variant="bodySmall" accessibilityLiveRegion="polite">{t('Finding family members…')}</Text> : searchResults.length === 0 ? <Text variant="bodySmall">{t('No family members found')}</Text> : null}
+              {searchLoading ? <Text variant="bodySmall" accessibilityLiveRegion="polite">{t(K.ui.findingFamilyMembers)}</Text> : searchResults.length === 0 ? <Text variant="bodySmall">{t(K.ui.noFamilyMembersFound)}</Text> : null}
             </ScrollView>
           ) : null}
         </View>
         <View style={[styles.floatingControlsCard, { backgroundColor: theme.colors.surface, borderWidth: 0, borderRadius: 28 }]}>
           <Chip compact icon="magnify">{Math.round(scale * 100)}%</Chip>
-          <IconButton icon="minus" size={24} accessibilityLabel={t('Zoom out')} disabled={scale <= MIN_SCALE} mode="contained-tonal" onPress={() => zoomBy(-0.15)} />
-          <IconButton icon="plus" size={24} accessibilityLabel={t('Zoom in')} disabled={scale >= MAX_SCALE} mode="contained-tonal" onPress={() => zoomBy(0.15)} />
-          <IconButton icon="vector-line" accessibilityLabel={t('Relationship lines')} onPress={() => setLineOptionsVisible(true)} />
+          <IconButton icon="minus" size={24} accessibilityLabel={t(K.ui.zoomOut)} disabled={scale <= MIN_SCALE} mode="contained-tonal" onPress={() => zoomBy(-0.15)} />
+          <IconButton icon="plus" size={24} accessibilityLabel={t(K.ui.zoomIn)} disabled={scale >= MAX_SCALE} mode="contained-tonal" onPress={() => zoomBy(0.15)} />
+          <IconButton icon="vector-line" accessibilityLabel={t(K.ui.relationshipLines)} onPress={() => setLineOptionsVisible(true)} />
           {(allowFullscreen || moreMenuItems?.length || (currentUserPersonId && renderedPeopleById.has(currentUserPersonId))) ? <>
-            <IconButton icon="dots-horizontal" accessibilityLabel={t('Tree tools')} onPress={() => openToolsDialog(mode)} />
+            <IconButton icon="dots-horizontal" accessibilityLabel={t(K.ui.treeTools)} onPress={() => openToolsDialog(mode)} />
           </> : null}
         </View>
       </View>
   );
 
   const renderLineOptions = () => (
-    <AdaptiveDialog visible={lineOptionsVisible} onDismiss={() => setLineOptionsVisible(false)} title={t('Relationship lines')}
-      actions={<Button onPress={() => setLineOptionsVisible(false)}>{t('Done')}</Button>}>
-      <Text variant="titleMedium">{t('Relationship lines')}</Text>
-      <Text variant="bodySmall">{t('Choose visible lines. Hidden connections appear when you highlight someone involved.')}</Text>
+    <AdaptiveDialog visible={lineOptionsVisible} onDismiss={() => setLineOptionsVisible(false)} title={t(K.ui.relationshipLines)}
+      actions={<Button onPress={() => setLineOptionsVisible(false)}>{t(K.common.done)}</Button>}>
+      <Text variant="titleMedium">{t(K.ui.relationshipLines)}</Text>
+      <Text variant="bodySmall">{t(K.ui.chooseVisibleLinesHiddenConnectionsAppear)}</Text>
       {lineOptions.map(option => <Checkbox.Item key={option.key} label={t(option.label)} labelStyle={{ color: option.color }}
         status={hiddenLineKinds.has(option.key) ? 'unchecked' : 'checked'}
         accessibilityLabel={t(option.label) + ': ' + t(hiddenLineKinds.has(option.key) ? 'Hidden' : 'Visible')}
@@ -1466,10 +1466,10 @@ function FamilyTreeCanvas({
               <Text variant="bodyMedium">{controlsLabel}</Text>
               <View style={styles.zoomButtonsRow}>
                 <Chip compact icon="magnify-minus">{scale.toFixed(2)}x</Chip>
-                <Button compact accessibilityLabel={t('Zoom out')} mode="outlined" onPress={() => zoomBy(-0.15)}>-</Button>
-                <Button compact accessibilityLabel={t('Zoom in')} mode="outlined" onPress={() => zoomBy(0.15)}>+</Button>
-                <Button compact mode="outlined" onPress={() => fitTo(activeViewportSize.width, activeViewportSize.height)}>{t('Fit tree to screen')}</Button>
-                <IconButton icon="vector-line" accessibilityLabel={t('Relationship lines')} onPress={() => setLineOptionsVisible(true)} />
+                <Button compact accessibilityLabel={t(K.ui.zoomOut)} mode="outlined" onPress={() => zoomBy(-0.15)}>-</Button>
+                <Button compact accessibilityLabel={t(K.ui.zoomIn)} mode="outlined" onPress={() => zoomBy(0.15)}>+</Button>
+                <Button compact mode="outlined" onPress={() => fitTo(activeViewportSize.width, activeViewportSize.height)}>{t(K.ui.fitTreeToScreen)}</Button>
+                <IconButton icon="vector-line" accessibilityLabel={t(K.ui.relationshipLines)} onPress={() => setLineOptionsVisible(true)} />
                 {allowFullscreen ? <Button compact mode="contained-tonal" icon="fullscreen" onPress={() => setIsFullscreen(true)}>{t(K.common.fullscreen)}</Button> : null}
               </View>
             </View>

@@ -10,6 +10,7 @@ import { Reveal, ScreenBackground, SectionCard } from '../../components';
 import LoginScreen from './auth/login';
 import SignUpScreen from './auth/sign-up';
 import { useI18n } from '../../hooks/use-i18n';
+import { I18N_KEYS as K } from '../../i18n/keys';
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
@@ -73,42 +74,42 @@ export default function JoinTreeScreen({ route, navigation }: NativeStackScreenP
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <Chip icon="account-group-outline" style={{ alignSelf: 'flex-start', backgroundColor: theme.colors.secondaryContainer }}>
-          {t('Family connection')}
+          {t(K.joinTree.familyConnection)}
         </Chip>
         <Text variant="displaySmall" style={[styles.heroTitle, { color: theme.colors.onSurface }]}>
-          {t('Join a family tree')}
+          {t(K.joinTree.joinAFamilyTree)}
         </Text>
         <Text variant="bodyLarge" style={[styles.heroSubtitle, { color: theme.colors.onSurfaceVariant }]}>
-          {t('Continue into your family workspace through this invitation.')}
+          {t(K.joinTree.continueIntoYourFamilyWorkspaceThrough)}
         </Text>
       </View>
 
       <Reveal delay={60}>
         <SectionCard style={[styles.card, { borderColor: theme.colors.outlineVariant, borderWidth: 1 }]} elevation={2}>
           {existingTree ? <>
-            <Chip icon="check-circle-outline" style={{ alignSelf: 'flex-start' }}>{t('Already connected')}</Chip>
+            <Chip icon="check-circle-outline" style={{ alignSelf: 'flex-start' }}>{t(K.joinTree.alreadyConnected)}</Chip>
             <Text variant="headlineSmall" style={[styles.title, { color: theme.colors.onSurface }]}>{existingTree.name}</Text>
-            <Text style={[styles.message, { color: theme.colors.onSurfaceVariant }]}>{t('You have access. Open this family tree to find your profile and link yourself.')}</Text>
-            <Button mode="contained" style={styles.button} onPress={() => { selectTree(existingTree.id); navigation.replace('Main', { screen: 'home' }); }}>{t('Open this family tree')}</Button>
+            <Text style={[styles.message, { color: theme.colors.onSurfaceVariant }]}>{t(K.joinTree.youHaveAccessOpenThisFamily)}</Text>
+            <Button mode="contained" style={styles.button} onPress={() => { selectTree(existingTree.id); navigation.replace('Main', { screen: 'home' }); }}>{t(K.joinTree.openThisFamilyTree)}</Button>
           </> : null}
-          {resolving && !existingTree ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.colors.onSurfaceVariant }]}>{t('Checking invitation…')}</Text> : null}
+          {resolving && !existingTree ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.colors.onSurfaceVariant }]}>{t(K.joinTree.checkingInvitation)}</Text> : null}
           {tree && !existingTree ? <>
-            <Chip icon="tree-outline" style={{ alignSelf: 'flex-start' }}>{t('Invitation found')}</Chip>
+            <Chip icon="tree-outline" style={{ alignSelf: 'flex-start' }}>{t(K.joinTree.invitationFound)}</Chip>
             <View style={[styles.detailCard, { backgroundColor: theme.colors.surfaceVariant }]}>
-              <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t('Family tree')}</Text>
+              <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.joinTree.familyTree)}</Text>
               <Text variant="titleLarge" style={{ color: theme.colors.onSurface }}>{tree.name}</Text>
             </View>
-            <Text style={[styles.message, { color: theme.colors.onSurfaceVariant }]}>{t('The owner will review your access request.')}</Text>
+            <Text style={[styles.message, { color: theme.colors.onSurfaceVariant }]}>{t(K.joinTree.theOwnerWillReviewYourAccess)}</Text>
             <Button disabled={busy} loading={busy} mode="contained" style={styles.button} onPress={async () => {
         setBusy(true);
         try { await requestAccessToTree(user.id, tree.id); setMessage('Access requested. You can follow its progress in Notifications.'); setTree(null); }
         catch (e) { setMessage(e instanceof Error ? e.message : 'Request failed. Try again.'); } finally { setBusy(false); }
-            }}>{t('Request access')}</Button>
+            }}>{t(K.app.requestAccess)}</Button>
           </> : null}
           {!existingTree ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.colors.onSurfaceVariant }]}>{t(treeId ? message : 'This invitation link is incomplete. Ask the family tree owner to send a new link.')}</Text> : null}
-          {!existingTree && Boolean(treeId) && !resolving && message ? <Button mode="outlined" style={styles.button} disabled={busy} onPress={() => setAttempt((value) => value + 1)}>{t('Check again')}</Button> : null}
+          {!existingTree && Boolean(treeId) && !resolving && message ? <Button mode="outlined" style={styles.button} disabled={busy} onPress={() => setAttempt((value) => value + 1)}>{t(K.joinTree.checkAgain)}</Button> : null}
           <View style={styles.actions}>
-            <Button mode={existingTree || tree ? 'outlined' : 'contained'} style={styles.button} onPress={() => navigation.replace('Main', { screen: message.startsWith('Access requested') ? 'notifications' : 'home' })}>{t('Open my workspace')}</Button>
+            <Button mode={existingTree || tree ? 'outlined' : 'contained'} style={styles.button} onPress={() => navigation.replace('Main', { screen: message.startsWith('Access requested') ? 'notifications' : 'home' })}>{t(K.joinTree.openMyWorkspace)}</Button>
           </View>
         </SectionCard>
       </Reveal>

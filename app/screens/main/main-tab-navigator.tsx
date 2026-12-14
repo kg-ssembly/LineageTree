@@ -45,9 +45,9 @@ const TAB_LABELS: Record<keyof MainTabParamList, string> = {
 
 function TreeSwitcher({ controller, onManageTrees }: { controller: ReturnType<typeof useMainScreenController>; onManageTrees: () => void }) {
   const [treeMenuVisible, setTreeMenuVisible] = useState(false);
-  return (          <Menu visible={treeMenuVisible} onDismiss={() => setTreeMenuVisible(false)} anchor={<Button icon="chevron-down" compact accessibilityLabel={`${controller.t('Choose tree')}: ${controller.selectedTree?.name ?? ''}`} onPress={() => setTreeMenuVisible(true)}>{controller.selectedTree?.name ?? controller.t('Choose tree')}</Button>}>
+  return (          <Menu visible={treeMenuVisible} onDismiss={() => setTreeMenuVisible(false)} anchor={<Button icon="chevron-down" compact accessibilityLabel={`${controller.t(K.main.chooseTree)}: ${controller.selectedTree?.name ?? ''}`} onPress={() => setTreeMenuVisible(true)}>{controller.selectedTree?.name ?? controller.t(K.main.chooseTree)}</Button>}>
             {(controller.sharedTabProps?.trees ?? []).map(tree => <Menu.Item key={tree.id} title={tree.name} leadingIcon={tree.id === controller.selectedTree?.id ? 'check' : 'family-tree'} onPress={() => { setTreeMenuVisible(false); void controller.sharedTabProps?.onSwitchTree?.(tree); }} />)}
-            <Menu.Item title={controller.t('Manage trees')} leadingIcon="cog-outline" onPress={() => { setTreeMenuVisible(false); controller.sharedTabProps?.onOpenTreeSettingsTarget?.({ tab: 'trees', mode: 'trees', itemId: '' }); onManageTrees(); }} />
+            <Menu.Item title={controller.t(K.main.manageTrees)} leadingIcon="cog-outline" onPress={() => { setTreeMenuVisible(false); controller.sharedTabProps?.onOpenTreeSettingsTarget?.({ tab: 'trees', mode: 'trees', itemId: '' }); onManageTrees(); }} />
           </Menu>);
 }
 
@@ -71,7 +71,7 @@ function MobileMainTabBar({ state, navigation, controller }: BottomTabBarProps &
         const selected = activeName === name;
         const centre = name === 'tree';
         const label = controller.t(TAB_LABELS[name]);
-        return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name === 'notifications' ? `${controller.t('Notifications')}, ${controller.notificationBadgeCount} ${controller.t('need your response')}` : label} accessibilityState={{ selected }} onPress={() => navigate(name)} style={[{ flex: 1, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
+        return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name === 'notifications' ? `${controller.t(K.navigation.notifications)}, ${controller.notificationBadgeCount} ${controller.t(K.main.needYourResponse)}` : label} accessibilityState={{ selected }} onPress={() => navigate(name)} style={[{ flex: 1, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
           <View style={{ width: centre ? 48 : 32, height: centre ? 48 : 30, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.primaryContainer : colors.surface, marginTop: centre ? -8 : 0 }}>
             <MaterialCommunityIcons name={TAB_ICONS[name] as never} size={centre ? 27 : 23} color={selected ? colors.primary : colors.onSurfaceVariant} />
             {name === 'notifications' && controller.notificationBadgeCount > 0 ? <View style={[webTabBarStyles.badge, webTabBarStyles.iconBadge, { backgroundColor: colors.primary }]}><Text variant="labelSmall" style={{ color: colors.onPrimary }}>{controller.notificationBadgeCount > 99 ? '99+' : controller.notificationBadgeCount}</Text></View> : null}
@@ -81,13 +81,13 @@ function MobileMainTabBar({ state, navigation, controller }: BottomTabBarProps &
       })}
       <View style={{ flex: 1 }}>
         <Menu visible={moreVisible} onDismiss={() => setMoreVisible(false)} anchorPosition="top" anchor={
-          <Pressable accessibilityRole="button" accessibilityLabel={controller.t('More options')} accessibilityState={{ expanded: moreVisible }} onPress={() => setMoreVisible(true)} style={[{ minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={controller.t(K.main.moreOptions)} accessibilityState={{ expanded: moreVisible }} onPress={() => setMoreVisible(true)} style={[{ minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
             <MaterialCommunityIcons name="dots-horizontal" size={26} color={['myProfile', 'treeSettings'].includes(activeName) ? colors.primary : colors.onSurfaceVariant} />
-            <Text variant="labelSmall">{controller.t('More')}</Text>
+            <Text variant="labelSmall">{controller.t(K.main.more)}</Text>
           </Pressable>
         }>
-          <Menu.Item title={controller.t('My profile')} leadingIcon="account-circle-outline" onPress={() => navigate('myProfile')} />
-          <Menu.Item title={controller.t('Settings')} leadingIcon="cog-outline" onPress={() => navigate('treeSettings')} />
+          <Menu.Item title={controller.t(K.main.myProfile)} leadingIcon="account-circle-outline" onPress={() => navigate('myProfile')} />
+          <Menu.Item title={controller.t(K.navigation.settings)} leadingIcon="cog-outline" onPress={() => navigate('treeSettings')} />
         </Menu>
       </View>
     </View>
@@ -149,7 +149,7 @@ function WebMainTabBar({
         <Pressable
           onPress={handleNotificationsPress}
           accessibilityRole="tab"
-          accessibilityLabel={controller.notificationBadgeCount > 0 ? `${controller.t(K.notifications.notifications)}, ${controller.notificationBadgeCount} ${controller.t('need your response')}` : controller.t(K.notifications.notifications)}
+          accessibilityLabel={controller.notificationBadgeCount > 0 ? `${controller.t(K.notifications.notifications)}, ${controller.notificationBadgeCount} ${controller.t(K.main.needYourResponse)}` : controller.t(K.notifications.notifications)}
           accessibilityState={isNotificationsFocused ? { selected: true } : {}}
           style={[
             webTabBarStyles.menuChip,

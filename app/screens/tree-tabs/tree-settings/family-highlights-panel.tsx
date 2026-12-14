@@ -181,7 +181,7 @@ export function FamilyHighlightsPanel({
                 <View style={styles.titleWrap}>
                   <Text variant="titleMedium">{t(K.home.recentAdditions)}</Text>
                   <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                    {t('The newest people added to this family story.')}
+                    {t(K.treeTabs.theNewestPeopleAddedToThis)}
                   </Text>
                 </View>
                 <IconButton
@@ -198,17 +198,17 @@ export function FamilyHighlightsPanel({
                 <SectionCard nested style={[styles.highlightStoryCard, getTreeSettingsFamilyMemberCardStyle(theme)]}>
                   <Text variant="titleSmall">{formatPersonName(person)}</Text>
                   <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                    {t('Added {date}', { date: formatPersonDate(person.createdAt.slice(0, 10)) })}
+                    {t(K.treeTabs.added, { date: formatPersonDate(person.createdAt.slice(0, 10)) })}
                   </Text>
                   <Button compact mode="text" onPress={() => openPersonProfile(person)} style={styles.highlightAction}>
-                    {t('Discover their story')}
+                    {t(K.treeTabs.discoverTheirStory)}
                   </Button>
                 </SectionCard>
               </Reveal>
             )) : (
               recentExpanded ? (
                 <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                  {t('The next person you add will start this chapter.')}
+                  {t(K.treeTabs.theNextPersonYouAddWill)}
                 </Text>
               ) : null
             )}
@@ -241,7 +241,7 @@ export function FamilyHighlightsPanel({
                 <View style={styles.titleWrap}>
                   <Text variant="titleMedium">{t(K.home.comingUp)}</Text>
                   <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                    {t('Birthdays and milestones that are approaching soon.')}
+                    {t(K.treeTabs.birthdaysAndMilestonesThatAreApproaching)}
                   </Text>
                 </View>
                 <IconButton
@@ -268,7 +268,7 @@ export function FamilyHighlightsPanel({
             )) : (
               anniversaryExpanded ? (
                 <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                  {t('As birthdays and milestones are added, they will appear here.')}
+                  {t(K.treeTabs.asBirthdaysAndMilestonesAreAdded)}
                 </Text>
               ) : null
             )}
@@ -301,7 +301,7 @@ export function FamilyHighlightsPanel({
                 <View style={styles.titleWrap}>
                   <Text variant="titleMedium">{t(K.home.branchGrowth)}</Text>
                   <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                    {t('A quick look at the branches growing most in the last 45 days.')}
+                    {t(K.treeTabs.aQuickLookAtTheBranches)}
                   </Text>
                 </View>
                 <IconButton
@@ -326,11 +326,11 @@ export function FamilyHighlightsPanel({
                       {t(K.treeSettings.familyMembersCount, { count: branch.total })}
                     </Text>
                     <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                      {branch.fresh > 0 ? t('{count} new in the last 45 days', { count: branch.fresh }) : t('No new additions in the last 45 days')}
+                      {branch.fresh > 0 ? t(K.treeTabs.newInTheLast45Days, { count: branch.fresh }) : t(K.treeTabs.noNewAdditionsInTheLast)}
                     </Text>
                     {representativePerson ? (
                       <Button compact mode="text" onPress={() => openPersonProfile(representativePerson)} style={styles.highlightAction}>
-                        {t('Open this branch')}
+                        {t(K.treeTabs.openThisBranch)}
                       </Button>
                     ) : null}
                   </SectionCard>
@@ -362,7 +362,7 @@ export function FamilyHighlightsPanel({
               <SectionCard nested style={[styles.highlightAside, getTreeSettingsFamilyMemberCardStyle(theme)]}>
                 <Text variant="labelLarge">{t(K.home.yourPlaceInTheStory)}</Text>
                 <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                  {t('{name} is linked to your account, so you can jump back into your branch anytime.', { name: formatPersonName(currentAssignedPerson) })}
+                  {t(K.treeTabs.isLinkedToYourAccountSo, { name: formatPersonName(currentAssignedPerson) })}
                 </Text>
               </SectionCard>
             ) : null}

@@ -3,6 +3,7 @@ import { useI18n } from '../hooks/use-i18n';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, ProgressBar, Portal, Text, useTheme } from 'react-native-paper';
+import { I18N_KEYS as K } from '../i18n/keys';
 
 type SharedLoaderProps = {
   visible: boolean;
@@ -66,7 +67,7 @@ export default function SharedLoader({
             <Text>{t(upload.label)} · {Math.round(upload.progress * 100)}%</Text>
             <ProgressBar progress={upload.progress} />
             <Button onPress={upload.paused ? upload.resume : upload.pause}>{t(upload.paused ? 'Resume upload' : 'Pause upload')}</Button>
-            <Button onPress={upload.cancel}>{t('Cancel upload')}</Button>
+            <Button onPress={upload.cancel}>{t(K.ui.cancelUpload)}</Button>
           </View> : null}
           {label ? (
             <Text variant="titleMedium" style={{ textAlign: 'center', color: theme.colors.onSurface }}>

@@ -129,7 +129,7 @@ export function PersonPhotoViewerModal({
           <>
             <IconButton
               icon="chevron-left"
-              accessibilityLabel={t('Previous')}
+              accessibilityLabel={t(K.common.previous)}
               disabled={viewerIndex === 0}
               iconColor="#FFFFFF"
               size={32}
@@ -138,7 +138,7 @@ export function PersonPhotoViewerModal({
             />
             <IconButton
               icon="chevron-right"
-              accessibilityLabel={t('Next')}
+              accessibilityLabel={t(K.common.next)}
               disabled={viewerIndex === person.photos.length - 1}
               iconColor="#FFFFFF"
               size={32}

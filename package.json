@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run test:core && npm run test:auth && npm run test:scripts",
     "test:auth": "node --test tests/account-linking-store.test.cjs tests/mobile-auth-provider.test.cjs",
+    "i18n:coverage": "node scripts/i18n-coverage.mjs",
     "test:scripts": "node --test tests/synthetic-family.test.cjs",
     "test:core": "tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "test:relationships": "tsc -p tsconfig.test.json && node --test .test-dist/tests/relationship-engine.test.js",

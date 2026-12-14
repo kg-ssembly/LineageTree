@@ -93,7 +93,7 @@ export function TreesSection({
         <View style={styles.emptyState}>
           <Text variant="titleMedium">{t(K.treeSettings.noTreesYet)}</Text>
           <Text variant="bodyMedium" style={[styles.stateText, { color: theme.colors.onSurfaceVariant }]}>
-            {t('Start your first family space here, then let it grow branch by branch and story by story.')}
+            {t(K.treeTabs.startYourFirstFamilySpaceHere)}
           </Text>
           {onCreateTree ? (
             <Button mode="contained" icon="plus" onPress={onCreateTree} disabled={mutating} style={[styles.emptyStateButton, BUTTON_CHROME]} contentStyle={BUTTON_CONTENT_CHROME}>
@@ -126,7 +126,7 @@ export function TreesSection({
                     </Text>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 4 }}>
-                    <IconButton accessibilityLabel={t('Copy tree ID')} icon="content-copy" size={20} onPress={() => { void onCopyTreeId(tree.id); }} disabled={mutating} />
+                    <IconButton accessibilityLabel={t(K.treeTabs.copyTreeId)} icon="content-copy" size={20} onPress={() => { void onCopyTreeId(tree.id); }} disabled={mutating} />
                     {onToggleDefaultTree && !hideTreeActionIcons ? (
                       <IconButton
                         accessibilityLabel={t(isDefault ? 'Remove default tree' : 'Set as default tree')}
@@ -137,10 +137,10 @@ export function TreesSection({
                       />
                     ) : null}
                     {!isSelected && onSwitchTree && !hideTreeActionIcons ? (
-                      <IconButton accessibilityLabel={t('Switch to this tree')} icon="swap-horizontal" size={20} onPress={() => onSwitchTree(tree)} disabled={mutating} />
+                      <IconButton accessibilityLabel={t(K.treeTabs.switchToThisTree)} icon="swap-horizontal" size={20} onPress={() => onSwitchTree(tree)} disabled={mutating} />
                     ) : null}
                     {onEditTree ? (
-                      <IconButton accessibilityLabel={t('Edit tree')} icon="pencil-outline" size={20} onPress={() => onEditTree(tree)} disabled={mutating} />
+                      <IconButton accessibilityLabel={t(K.treeTabs.editTree)} icon="pencil-outline" size={20} onPress={() => onEditTree(tree)} disabled={mutating} />
                     ) : null}
                   </View>
                 </View>

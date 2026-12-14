@@ -157,9 +157,9 @@ export function PersonMemoriesSection({
   return (
     <Reveal delay={130}>
       <SectionCard variant="person" style={getFamilyMemberCardStyle(theme)}>
-      {savedMoment ? <Reveal distance={6}><Text accessibilityLiveRegion="polite" style={{ padding: 14, marginBottom: 12, borderRadius: 14, color: theme.colors.onPrimaryContainer, backgroundColor: theme.colors.primaryContainer }}>{t('Another piece of your family story, kept safe here.')}</Text></Reveal> : null}
+      {savedMoment ? <Reveal distance={6}><Text accessibilityLiveRegion="polite" style={{ padding: 14, marginBottom: 12, borderRadius: 14, color: theme.colors.onPrimaryContainer, backgroundColor: theme.colors.primaryContainer }}>{t(K.personProfile.anotherPieceOfYourFamilyStory)}</Text></Reveal> : null}
       <View style={styles.titleWithHelperRow}>
-        <Text variant="titleLarge">{t('The family journal')}</Text>
+        <Text variant="titleLarge">{t(K.personProfile.theFamilyJournal)}</Text>
         <IconButton
           icon="information-outline"
           size={20}

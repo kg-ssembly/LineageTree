@@ -914,7 +914,7 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
               )}
               <View style={styles.heroIdentityWrap}>
                 <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
-                  {t('A life woven into our family')}
+                  {t(K.personProfile.aLifeWovenIntoOurFamily)}
                 </Text>
                 <View style={styles.heroNameRow}>
                   <Text variant="headlineMedium">{formatPersonName(person)}</Text>

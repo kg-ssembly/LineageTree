@@ -13,6 +13,7 @@ import { getPersonLifeStatus, type PersonRecord } from './dto/person';
 import type { ApprovalRequest } from './dto/approval';
 import { useI18n } from '../hooks/use-i18n';
 import { buildPersonApprovalPreviewFields, buildRelationshipApprovalPreviewFields, getTreeSettingsFamilyMemberCardStyle, getApprovalOperationLabel } from '../app/screens/tree-tabs/tree-settings/tree-settings-shared';
+import { I18N_KEYS as K } from '../i18n/keys';
 
 type TrashRecord = { id: string; person: PersonRecord; deletedAt: string };
 
@@ -59,27 +60,27 @@ export function PersonRecoveryPanel({ treeId, userId, isOwner, canEdit, people, 
   const closeDetail = () => { if (!busy) { setRequest(null); setDeletedPerson(null); } };
   const canRestore = request?.operation === 'update-person' && !!request.payload.beforePerson;
   return <SectionCard style={[getTreeSettingsFamilyMemberCardStyle(theme), { gap: 16 }]}>
-    <Text style={{ color: theme.colors.onSurfaceVariant }}>{t('Browse completed changes or recover a deleted family member.')}</Text>
-    <HorizontalTabStrip items={[{ key: 'changes', label: t('Change history'), icon: 'history' }, { key: 'deleted', label: t('Deleted people'), icon: 'delete-restore' }]} activeKey={tab} onChange={key => { setTab(key); setCount(10); }} />
-    <TextInput mode="outlined" label={t('Search history')} value={search} left={<TextInput.Icon icon="magnify" />} onChangeText={value => { setSearch(value); setCount(10); }} />
+    <Text style={{ color: theme.colors.onSurfaceVariant }}>{t(K.ui.browseCompletedChangesOrRecoverA)}</Text>
+    <HorizontalTabStrip items={[{ key: 'changes', label: t(K.ui.changeHistory), icon: 'history' }, { key: 'deleted', label: t(K.ui.deletedPeople), icon: 'delete-restore' }]} activeKey={tab} onChange={key => { setTab(key); setCount(10); }} />
+    <TextInput mode="outlined" label={t(K.ui.searchHistory)} value={search} left={<TextInput.Icon icon="magnify" />} onChangeText={value => { setSearch(value); setCount(10); }} />
     {notice ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.primary }}>{t(notice)}</Text> : null}
-    {tab === 'deleted' && error ? <View><HelperText type="error" visible>{t(error)}</HelperText><Button icon="refresh" onPress={() => setRetry(value => value + 1)}>{t('Try again')}</Button></View> : null}
-    {tab === 'deleted' && loading ? <ActivityIndicator accessibilityLabel={t('Loading deleted people')} /> : null}
+    {tab === 'deleted' && error ? <View><HelperText type="error" visible>{t(error)}</HelperText><Button icon="refresh" onPress={() => setRetry(value => value + 1)}>{t(K.ui.tryAgain)}</Button></View> : null}
+    {tab === 'deleted' && loading ? <ActivityIndicator accessibilityLabel={t(K.ui.loadingDeletedPeople)} /> : null}
     {tab === 'changes' ? revisions.slice(0, count).map(item => <SectionCard key={item.id} nested style={[getTreeSettingsFamilyMemberCardStyle(theme), { gap: 6 }]}>
       <Text variant="titleMedium">{item.title}</Text>
       <Text variant="labelMedium" style={{ color: theme.colors.primary }}>{getApprovalOperationLabel(item.operation)}</Text>
       <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{item.requestedByLabel} · {(item.appliedAt ?? item.createdAt).slice(0, 10)}</Text>
-      <Button style={{ alignSelf: 'flex-start' }} icon="text-box-search-outline" onPress={() => setRequest(item)}>{t('View changes')}</Button>
+      <Button style={{ alignSelf: 'flex-start' }} icon="text-box-search-outline" onPress={() => setRequest(item)}>{t(K.ui.viewChanges)}</Button>
     </SectionCard>) : deleted.slice(0, count).map(item => <SectionCard key={item.id} nested style={[getTreeSettingsFamilyMemberCardStyle(theme), { gap: 6 }]}>
       <Text variant="titleMedium">{item.person.firstName} {item.person.lastName}</Text>
-      <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t('Deleted')} · {item.deletedAt.slice(0, 10)}</Text>
-      <Button style={{ alignSelf: 'flex-start' }} icon="delete-restore" onPress={() => setDeletedPerson(item)}>{t('View recovery options')}</Button>
+      <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.ui.deleted)} · {item.deletedAt.slice(0, 10)}</Text>
+      <Button style={{ alignSelf: 'flex-start' }} icon="delete-restore" onPress={() => setDeletedPerson(item)}>{t(K.ui.viewRecoveryOptions)}</Button>
     </SectionCard>)}
     {(tab === 'changes' && revisions.length === 0) || (tab === 'deleted' && !loading && !error && deleted.length === 0) ? <View style={{ padding: 24, gap: 8 }}>
       <Text variant="titleMedium">{t(search ? 'No matching records' : tab === 'changes' ? 'No completed changes yet' : 'No deleted people')}</Text>
       <Text style={{ color: theme.colors.onSurfaceVariant }}>{t(search ? 'Try another name or clear your search.' : 'Records will appear here when your tree changes.')}</Text>
     </View> : null}
-    {(tab === 'changes' ? revisions.length : deleted.length) > count ? <Button mode="outlined" onPress={() => setCount(count + 10)}>{t('Show more')}</Button> : null}
+    {(tab === 'changes' ? revisions.length : deleted.length) > count ? <Button mode="outlined" onPress={() => setCount(count + 10)}>{t(K.ui.showMore)}</Button> : null}
     <Portal><Dialog visible={!!request || !!deletedPerson} onDismiss={closeDetail} style={[GlobalStyles.dialogChrome.dialog, { maxHeight: '85%', backgroundColor: theme.colors.surface }]}>
       <Dialog.Title style={GlobalStyles.dialogChrome.dialogTitle}>{request?.title ?? `${deletedPerson?.person.firstName ?? ''} ${deletedPerson?.person.lastName ?? ''}`}</Dialog.Title>
       <Dialog.ScrollArea style={GlobalStyles.dialogChrome.scrollArea}><ScrollView contentContainerStyle={{ paddingVertical: 16, gap: 16 }}>
@@ -88,22 +89,22 @@ export function PersonRecoveryPanel({ treeId, userId, isOwner, canEdit, people, 
           <Text>{request.description}</Text>
           {detailFields.map(field => <View key={field.label} style={{ padding: 12, gap: 6, borderRadius: 12, backgroundColor: theme.colors.surfaceVariant }}>
             <Text variant="titleSmall">{field.label}</Text>
-            {field.before != null ? <Text>{t('Before')}: {field.before}</Text> : null}
-            {field.after != null ? <Text>{t('After')}: {field.after}</Text> : null}
+            {field.before != null ? <Text>{t(K.ui.before)}: {field.before}</Text> : null}
+            {field.after != null ? <Text>{t(K.ui.after)}: {field.after}</Text> : null}
           </View>)}
-          {detailFields.length === 0 ? <Text style={{ color: theme.colors.onSurfaceVariant }}>{t('No field-level details were recorded for this change.')}</Text> : null}
-          {canRestore && !people.some(person => person.id === request.targetId) ? <Text>{t('This profile is no longer in the tree. Restore it from Deleted people first.')}</Text> : null}
-          {canRestore && getPersonLifeStatus(request.payload.beforePerson) !== getPersonLifeStatus(request.payload.afterPerson) ? <Text>{t('Life status')}: {t(getPersonLifeStatus(request.payload.beforePerson))} → {t(getPersonLifeStatus(request.payload.afterPerson))}</Text> : null}
-          {canEdit && canRestore ? <><Text style={{ color: theme.colors.onSurfaceVariant }}>{t('Restoring a profile follows the normal approval process.')}</Text><Button mode="outlined" icon="backup-restore" disabled={busy || !people.some(person => person.id === request.targetId)} onPress={() => setConfirm({ message: 'Restore the profile values from before this change? Current profile details will be replaced; relationships stay as they are.', action: () => restoreRevision(request) })}>{t('Restore previous profile')}</Button></> : null}
+          {detailFields.length === 0 ? <Text style={{ color: theme.colors.onSurfaceVariant }}>{t(K.ui.noFieldLevelDetailsWereRecorded)}</Text> : null}
+          {canRestore && !people.some(person => person.id === request.targetId) ? <Text>{t(K.ui.thisProfileIsNoLongerIn)}</Text> : null}
+          {canRestore && getPersonLifeStatus(request.payload.beforePerson) !== getPersonLifeStatus(request.payload.afterPerson) ? <Text>{t(K.ui.lifeStatus)}: {t(getPersonLifeStatus(request.payload.beforePerson))} → {t(getPersonLifeStatus(request.payload.afterPerson))}</Text> : null}
+          {canEdit && canRestore ? <><Text style={{ color: theme.colors.onSurfaceVariant }}>{t(K.ui.restoringAProfileFollowsTheNormal)}</Text><Button mode="outlined" icon="backup-restore" disabled={busy || !people.some(person => person.id === request.targetId)} onPress={() => setConfirm({ message: 'Restore the profile values from before this change? Current profile details will be replaced; relationships stay as they are.', action: () => restoreRevision(request) })}>{t(K.ui.restorePreviousProfile)}</Button></> : null}
         </> : deletedPerson ? <>
-          <Text>{t('Deleted')} · {deletedPerson.deletedAt.slice(0, 10)}</Text>
-          <Text>{t('Restore the person with saved relationships, or restore the profile alone and reconnect it after reviewing the tree.')}</Text>
-          {isOwner ? [true, false].map(links => <Button key={String(links)} mode={links ? 'contained' : 'outlined'} disabled={busy} onPress={() => setConfirm({ message: links ? 'Restore this person and their saved relationships? Recovery stops if any connected record has changed.' : 'Restore this person without relationships?', action: async () => { await httpsCallable(functionsApi, 'restorePersonServer')({ treeId, personId: deletedPerson.id, restoreLinks: links }); setNotice('Person restored.'); } })}>{t(links ? 'Restore with relationships' : 'Restore person only')}</Button>) : <Text>{t('Ask the tree owner to restore this person.')}</Text>}
+          <Text>{t(K.ui.deleted)} · {deletedPerson.deletedAt.slice(0, 10)}</Text>
+          <Text>{t(K.ui.restoreThePersonWithSavedRelationships)}</Text>
+          {isOwner ? [true, false].map(links => <Button key={String(links)} mode={links ? 'contained' : 'outlined'} disabled={busy} onPress={() => setConfirm({ message: links ? 'Restore this person and their saved relationships? Recovery stops if any connected record has changed.' : 'Restore this person without relationships?', action: async () => { await httpsCallable(functionsApi, 'restorePersonServer')({ treeId, personId: deletedPerson.id, restoreLinks: links }); setNotice('Person restored.'); } })}>{t(links ? 'Restore with relationships' : 'Restore person only')}</Button>) : <Text>{t(K.ui.askTheTreeOwnerToRestore)}</Text>}
         </> : null}
       </ScrollView></Dialog.ScrollArea>
-      <Dialog.Actions><Button disabled={busy} onPress={closeDetail}>{t('Close')}</Button></Dialog.Actions>
+      <Dialog.Actions><Button disabled={busy} onPress={closeDetail}>{t(K.common.close)}</Button></Dialog.Actions>
     </Dialog></Portal>
-    <ConfirmDialog visible={!!confirm} title={t('Restore record')} message={t(confirm?.message ?? '')} loading={busy} confirmLabel="Restore" onDismiss={() => { if (!busy) setConfirm(null); }} onConfirm={async () => {
+    <ConfirmDialog visible={!!confirm} title={t(K.ui.restoreRecord)} message={t(confirm?.message ?? '')} loading={busy} confirmLabel="Restore" onDismiss={() => { if (!busy) setConfirm(null); }} onConfirm={async () => {
       setBusy(true);
       try { await confirm?.action(); setConfirm(null); setRequest(null); setDeletedPerson(null); }
       catch (e) { setNotice(e instanceof Error ? e.message : 'Restore failed.'); setConfirm(null); }

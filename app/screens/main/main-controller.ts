@@ -700,7 +700,7 @@ export function useMainScreenController({ navigation }: Props) {
     if (nextDefaultTreeId && linkedTree) {
       openConfirm(
         t(K.treeSettings.unlinkYourProfile),
-        t('You are still linked in "{linkedTree.name}". Unlink your profile there before making "{tree.name}" your default tree.', {
+        t(K.main.youAreStillLinkedInUnlink, {
           'linkedTree.name': linkedTree.name,
           'tree.name': tree.name,
         }),
@@ -733,7 +733,7 @@ export function useMainScreenController({ navigation }: Props) {
     if (linkedTree) {
       openConfirm(
         t(K.treeSettings.unlinkYourProfile),
-        t('You are still linked in "{linkedTree.name}". Unlink your profile there before switching to "{tree.name}".', {
+        t(K.main.youAreStillLinkedInUnlink2, {
           'linkedTree.name': linkedTree.name,
           'tree.name': tree.name,
         }),
@@ -754,9 +754,9 @@ export function useMainScreenController({ navigation }: Props) {
       try {
         const impact = await getTreeDeletionImpact(tree.id);
         const details = [
-          t('Delete "{tree.name}" permanently?', { 'tree.name': tree.name }),
+          t(K.main.deletePermanently, { 'tree.name': tree.name }),
           '',
-          t('This will also remove or disconnect:'),
+          t(K.main.thisWillAlsoRemoveOrDisconnect),
           `${impact.peopleDeleted} family member profile(s) that only exist in this tree`,
           `${impact.peopleDetached} shared family member profile(s) that will be removed from this tree but kept in other tree(s)`,
           `${impact.photosDeleted} photo(s) attached to profiles being permanently deleted`,
@@ -768,7 +768,7 @@ export function useMainScreenController({ navigation }: Props) {
           `${impact.mergeHistoryAffected} merge history record(s) involving this tree`,
           `${impact.connectedTreesDetached} connected tree link(s) to other family trees`,
           '',
-          t('This cannot be undone.'),
+          t(K.main.thisCannotBeUndone),
         ].join('\n');
 
         openConfirm(

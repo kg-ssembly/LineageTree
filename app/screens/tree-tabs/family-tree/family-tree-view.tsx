@@ -166,7 +166,7 @@ export function FamilyTreeView({
     const fromId = comparing ? traceFrom : currentAssignedPerson?.id;
     const connection = fromId ? relationshipPath(fromId, person.id, relationships) : null;
     if (comparing) setTraceTo(person.id);
-    const sentences = !fromId ? [t('Link your profile to see your connection, or compare with someone else.')]
+    const sentences = !fromId ? [t(K.treeTabs.linkYourProfileToSeeYour)]
       : fromId === person.id ? [t(person.id === currentAssignedPerson?.id ? 'This is you.' : 'These are the same person.')]
       : connection ? connection.map(step => describeFamilyStep(step, peopleById, t)).filter(Boolean)
       : [t(graphComplete ? 'No connection is recorded between these people yet.' : 'Compare these people to check their connection across the full tree.')];
@@ -186,7 +186,7 @@ export function FamilyTreeView({
         setCollapsed(current => current.includes(person.id) ? current.filter(id => id !== person.id) : [...current, person.id]);
         setFocusRequest({ personId: person.id, token: Date.now() });
       },
-      siblings: canEdit ? parents.map(parent => ({ label: `${t('Add sibling through')} ${parent.firstName}`, onPress: () => onOpenAddPersonForRelationship('child-of', parent) })) : [],
+      siblings: canEdit ? parents.map(parent => ({ label: `${t(K.treeTabs.addSiblingThrough)} ${parent.firstName}`, onPress: () => onOpenAddPersonForRelationship('child-of', parent) })) : [],
     });
   }); };
   const changeScope = (next: TreeScope) => { if (next === 'full') void load(() => loadCompleteTreeGraph(selectedTree.id)); setScope(next); setRevealed([]); setRootId(selectedId ?? focusRoot); setCollapsed([]); setTraceFrom(null); setTraceTo(null); setFocusRequest(undefined); };
@@ -196,7 +196,7 @@ export function FamilyTreeView({
     <View style={[styles.visualisationTabContainer, { backgroundColor: theme.colors.background }]}>
       <ScreenBackground variant="soft-circles" />
       <SharedLoader visible={isFocused && (pageLoading || loadingTreeData)} label={t(pageLoading ? pageLoadingLabel : 'Loading your family branch…')} />
-      {pageError ? <Text accessibilityRole="alert" style={{padding: 12, color: theme.colors.error}}>{pageError} {t('Use the same control to retry.')}</Text> : null}
+      {pageError ? <Text accessibilityRole="alert" style={{padding: 12, color: theme.colors.error}}>{pageError} {t(K.treeTabs.useTheSameControlToRetry)}</Text> : null}
       {relateMode ? <View style={{ paddingHorizontal: 12, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <Text variant="titleSmall">{t(K.tree.howAreWeRelated)}</Text>
         <Text style={{ flex: 1, minWidth: 200 }} accessibilityLiveRegion="polite">{relateSummary}</Text>
@@ -204,8 +204,8 @@ export function FamilyTreeView({
         <Button compact icon="close" onPress={stopRelateMode}>{t(K.tree.exitRelateMode)}</Button>
       </View> : null}
       {!relateMode && (collapsed.length > 0 || traceFrom) ? <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
-        {collapsed.length ? <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>{collapsed.map(id => <Button key={id} compact icon="unfold-more-horizontal" onPress={() => setCollapsed(current => current.filter(item => item !== id))}>{peopleById.get(id)?.firstName}: {hiddenChildIds(id, relationships, visibleIds).length} {t('more children')}</Button>)}</ScrollView> : null}
-        {traceFrom ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ flex: 1 }} accessibilityLiveRegion="polite">{traceTo ? path ? t('The highlighted line shows the recorded connection.') : t('No connection is recorded between these people.') : t('Select another person on the tree to trace your connection.')}</Text><IconButton icon="close" accessibilityLabel={t('Clear relationship trace')} onPress={() => { setTraceFrom(null); setTraceTo(null); }} /></View> : null}
+        {collapsed.length ? <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>{collapsed.map(id => <Button key={id} compact icon="unfold-more-horizontal" onPress={() => setCollapsed(current => current.filter(item => item !== id))}>{peopleById.get(id)?.firstName}: {hiddenChildIds(id, relationships, visibleIds).length} {t(K.treeTabs.moreChildren)}</Button>)}</ScrollView> : null}
+        {traceFrom ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ flex: 1 }} accessibilityLiveRegion="polite">{traceTo ? path ? t(K.treeTabs.theHighlightedLineShowsTheRecorded) : t(K.treeTabs.noConnectionIsRecordedBetweenThese) : t(K.treeTabs.selectAnotherPersonOnTheTree)}</Text><IconButton icon="close" accessibilityLabel={t(K.treeTabs.clearRelationshipTrace)} onPress={() => { setTraceFrom(null); setTraceTo(null); }} /></View> : null}
       </View> : null}
       {people.length > 1 && relationships.length === 0 && canEdit && !loadingTreeData ? (
         <View style={{ padding: 16, gap: 8, backgroundColor: theme.colors.surface }}>

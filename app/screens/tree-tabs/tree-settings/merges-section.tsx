@@ -279,7 +279,7 @@ export function MergesSection({
             <View style={styles.emptyState}>
               <Text variant="titleMedium">{t(K.treeSettings.noMergeStoriesWaiting)}</Text>
               <Text variant="bodyMedium" style={[styles.stateText, { color: theme.colors.onSurfaceVariant }]}>
-                {t('When another tree is ready to compare against this one, the suggested matches will gather here.')}
+                {t(K.treeTabs.whenAnotherTreeIsReadyTo)}
               </Text>
             </View>
           )}
@@ -290,7 +290,7 @@ export function MergesSection({
             {t(K.treeSettings.mergeHistoryAndUndo)}
           </Button>
         </SectionCard>
-        <Button mode="outlined" icon={advancedVisible ? 'chevron-up' : 'chevron-down'} onPress={() => setAdvancedVisible(value => !value)}>{t('Advanced merge tools')}</Button>
+        <Button mode="outlined" icon={advancedVisible ? 'chevron-up' : 'chevron-down'} onPress={() => setAdvancedVisible(value => !value)}>{t(K.treeTabs.advancedMergeTools)}</Button>
         {advancedVisible ? <>
         <Reveal delay={110}>
           <SectionCard style={[styles.selfAssignmentCard, getTreeSettingsFamilyMemberCardStyle(theme), { marginBottom: 0 }]}>
@@ -306,7 +306,7 @@ export function MergesSection({
             </View>
 
             <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-              {t('Merge trees sharing a surname through their names, saved variants, or members’ current surnames. Maiden surnames do not qualify. Review the person matches before approving; only selected duplicates are combined and both trees remain available.')}
+              {t(K.treeTabs.mergeTreesSharingASurnameThrough)}
             </Text>
 
             <Text variant="labelMedium" style={{ marginTop: 12 }}>{t(K.treeSettings.sourceTree)}</Text>

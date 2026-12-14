@@ -120,7 +120,7 @@ export function ProfileHeroSection({
               )}
               <View style={styles.heroIdentityWrap}>
                 <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
-                  {t('My family story')}
+                  {t(K.myProfile.myFamilyStory)}
                 </Text>
                 <View style={styles.heroNameRow}>
                   <Text variant="headlineMedium">{linkedPerson ? formatPersonName(linkedPerson) : t(K.common.unknown)}</Text>
@@ -134,7 +134,7 @@ export function ProfileHeroSection({
           </View>
           {linkedPerson?.notes ? <Text numberOfLines={3} variant="bodyLarge" style={{ marginTop: 16, color: theme.colors.onSurface }}>{linkedPerson.notes}</Text> : null}
           {treeName ? <Text variant="bodySmall" style={{ marginTop: 12, color: theme.colors.onSurfaceVariant }}>{treeName}</Text> : null}
-          {canEditLinkedProfile ? <Button mode="contained" icon="pencil-outline" onPress={onEdit} style={{ alignSelf: 'flex-start', marginTop: 12 }}>{t('Edit profile')}</Button> : null}
+          {canEditLinkedProfile ? <Button mode="contained" icon="pencil-outline" onPress={onEdit} style={{ alignSelf: 'flex-start', marginTop: 12 }}>{t(K.settings.editProfile)}</Button> : null}
         </SectionCard>
       </Reveal>
     );

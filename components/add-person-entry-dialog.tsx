@@ -212,25 +212,25 @@ function getRelationshipAttemptDescription({
 
   if (perspective === 'anchor-person' && anchorName?.trim()) {
     if (mode === 'parent-of') {
-      return t('You are adding {relatedPersonName} as a parent of {anchorName}.', { relatedPersonName, anchorName: anchorName.trim() });
+      return t(K.ui.youAreAddingAsAParent, { relatedPersonName, anchorName: anchorName.trim() });
     }
 
     if (mode === 'child-of') {
-      return t('You are adding {relatedPersonName} as a child of {anchorName}.', { relatedPersonName, anchorName: anchorName.trim() });
+      return t(K.ui.youAreAddingAsAChild, { relatedPersonName, anchorName: anchorName.trim() });
     }
 
-    return t('You are adding {relatedPersonName} as a spouse of {anchorName}.', { relatedPersonName, anchorName: anchorName.trim() });
+    return t(K.ui.youAreAddingAsASpouse, { relatedPersonName, anchorName: anchorName.trim() });
   }
 
   if (mode === 'parent-of') {
-    return t('You are adding {relatedPersonName} as a parent of the new person.', { relatedPersonName });
+    return t(K.ui.youAreAddingAsAParent2, { relatedPersonName });
   }
 
   if (mode === 'child-of') {
-    return t('You are adding {relatedPersonName} as a child of the new person.', { relatedPersonName });
+    return t(K.ui.youAreAddingAsAChild2, { relatedPersonName });
   }
 
-  return t('You are adding {relatedPersonName} as a spouse of the new person.', { relatedPersonName });
+  return t(K.ui.youAreAddingAsASpouse2, { relatedPersonName });
 }
 
 export default function AddPersonEntryDialog({

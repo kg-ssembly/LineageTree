@@ -513,7 +513,7 @@ function TreeSettingsContent({
         <View>
         <View style={styles.titleWithHelperRow}>
           <Text variant="headlineSmall">{selectedTree.name}</Text>
-          <Button icon="chevron-down" onPress={() => setActiveManagementTab('trees')}>{t('Manage trees')}</Button>
+          <Button icon="chevron-down" onPress={() => setActiveManagementTab('trees')}>{t(K.main.manageTrees)}</Button>
           <IconButton
             icon="information-outline"
             size={20}
@@ -523,15 +523,15 @@ function TreeSettingsContent({
           />
         </View>
 
-        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{people.length} {t('family members')} · {selectedTree.collaborators.length} {t('collaborators')}</Text>
+        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{people.length} {t(K.treeTabs.familyMembers)} · {selectedTree.collaborators.length} {t(K.treeTabs.collaborators)}</Text>
         <TabStripCard style={{ marginTop: 16, marginBottom: 16 }}>
           <HorizontalTabStrip items={managementTabItems} activeKey={activeManagementTab === 'merges' ? 'approvals' : activeManagementTab} onChange={setActiveManagementTab} contentContainerStyle={GlobalStyles.personProfile.tabStripContent} itemStyle={GlobalStyles.personProfile.tabStripItem} />
         </TabStripCard>
         <View>
           <View style={{ minWidth: 0, gap: 16 }}>
             {activeManagementTab === 'approvals' || activeManagementTab === 'merges' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Button mode={activeManagementTab === 'approvals' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveManagementTab('approvals')}>{t('Pending changes')} ({pendingApprovalRequests.length})</Button>
-              <Button mode={activeManagementTab === 'merges' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveManagementTab('merges')}>{t('Merge requests & tools')} ({pendingMergeRequests.length})</Button>
+              <Button mode={activeManagementTab === 'approvals' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveManagementTab('approvals')}>{t(K.treeTabs.pendingChanges)} ({pendingApprovalRequests.length})</Button>
+              <Button mode={activeManagementTab === 'merges' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveManagementTab('merges')}>{t(K.treeTabs.mergeRequestsTools)} ({pendingMergeRequests.length})</Button>
             </View> : null}
             {activeManagementTab === 'history' ? <PersonRecoveryPanel treeId={selectedTree.id} userId={userId ?? ''} isOwner={isOwner} canEdit={canEdit} people={people} history={approvalRequests} /> : null}
         {activeManagementTab === 'overview' ? (
@@ -567,16 +567,16 @@ function TreeSettingsContent({
 
         {activeManagementTab === 'collaborators' ? (
           <>
-          <View style={[getTreeSettingsFamilyMemberCardStyle(theme), { gap: 8 }]}><Button disabled={!selectedTree.discoverable} onPress={() => { void Share.share({ message: buildTreeInvitationLink(selectedTree.id) }); }}>{t('Share invitation link')}</Button>
-<Text>{t('Invitation links require discovery to be enabled and owner approval to join.')}</Text>
+          <View style={[getTreeSettingsFamilyMemberCardStyle(theme), { gap: 8 }]}><Button disabled={!selectedTree.discoverable} onPress={() => { void Share.share({ message: buildTreeInvitationLink(selectedTree.id) }); }}>{t(K.treeTabs.shareInvitationLink)}</Button>
+<Text>{t(K.treeTabs.invitationLinksRequireDiscoveryToBe)}</Text>
 </View>
           {isOwner ? <View style={[getTreeSettingsFamilyMemberCardStyle(theme), { gap: 12 }]}>
-            <Text variant="titleMedium">{t('Access requests')} ({accessRequests.length})</Text>
-            {loadingNotifications ? <ProgressBar indeterminate /> : accessRequests.length === 0 ? <Text style={{ color: theme.colors.onSurfaceVariant }}>{t('No pending access requests.')}</Text> : accessRequests.map(request => <View key={request.id} style={{ gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outlineVariant, paddingTop: 12 }}>
+            <Text variant="titleMedium">{t(K.treeTabs.accessRequests)} ({accessRequests.length})</Text>
+            {loadingNotifications ? <ProgressBar indeterminate /> : accessRequests.length === 0 ? <Text style={{ color: theme.colors.onSurfaceVariant }}>{t(K.treeTabs.noPendingAccessRequests)}</Text> : accessRequests.map(request => <View key={request.id} style={{ gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outlineVariant, paddingTop: 12 }}>
               <Text variant="titleSmall">{request.requestedByLabel}</Text><Text>{request.message}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <Button mode="contained" disabled={mutating} onPress={() => openConfirm(t('Approve access'), t('Allow this person to join your tree?'), t('Approve'), () => onRespondToTreeAccessRequest(request.id, 'accepted'))}>{t('Approve')}</Button>
-                <Button mode="outlined" disabled={mutating} onPress={() => openConfirm(t('Decline access'), t('Decline this request to join your tree?'), t('Decline'), () => onRespondToTreeAccessRequest(request.id, 'rejected'))}>{t('Decline')}</Button>
+                <Button mode="contained" disabled={mutating} onPress={() => openConfirm(t(K.notifications.approveAccess), t(K.treeTabs.allowThisPersonToJoinYour), t(K.treeSettings.approve), () => onRespondToTreeAccessRequest(request.id, 'accepted'))}>{t(K.treeSettings.approve)}</Button>
+                <Button mode="outlined" disabled={mutating} onPress={() => openConfirm(t(K.notifications.declineAccess), t(K.treeTabs.declineThisRequestToJoinYour), t(K.treeTabs.decline), () => onRespondToTreeAccessRequest(request.id, 'rejected'))}>{t(K.treeTabs.decline)}</Button>
               </View>
             </View>)}
           </View> : null}

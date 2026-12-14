@@ -99,7 +99,7 @@ export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabPro
   const handleLanguageChange = async (nextLanguage: typeof language) => {
     setSavingLanguage(true); setLanguageError('');
     try { await updatePreferredLanguage(nextLanguage); await setLanguage(nextLanguage); setLanguagePickerVisible(false); }
-    catch { setLanguageError(t('Language could not be saved. Please try again.')); }
+    catch { setLanguageError(t(K.myProfile.languageCouldNotBeSavedPlease)); }
     finally { setSavingLanguage(false); }
   };
 
@@ -107,7 +107,7 @@ export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabPro
     <>
       <Reveal delay={80}>
         <SectionCard variant="tree" style={[getFamilyMemberCardStyle(theme), styles.card]}>
-        <Text variant="headlineSmall" style={{ color: theme.colors.onSurface }}>{t('Account name')}</Text>
+        <Text variant="headlineSmall" style={{ color: theme.colors.onSurface }}>{t(K.myProfile.accountName)}</Text>
         <Text variant="bodySmall" style={[styles.sectionSubtitle, { color: theme.colors.onSurfaceVariant }]}>
           {t(K.settings.changeDisplayName)}
         </Text>
@@ -163,7 +163,7 @@ export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabPro
           <Dialog.Title>{t(K.settings.appLanguage)}</Dialog.Title>
           <Dialog.ScrollArea style={GlobalStyles.dialogChrome.scrollArea}><ScrollView>{languages.map(option => <RadioButton.Item key={option.code} label={option.nativeName} value={option.code} status={option.code === language ? 'checked' : 'unchecked'} disabled={savingLanguage} onPress={() => void handleLanguageChange(option.code)} />)}</ScrollView></Dialog.ScrollArea>
           {languageError ? <Dialog.Content><Text style={{ color: theme.colors.error }}>{languageError}</Text></Dialog.Content> : null}
-          <Dialog.Actions><Button disabled={savingLanguage} onPress={() => setLanguagePickerVisible(false)}>{t('Close')}</Button></Dialog.Actions>
+          <Dialog.Actions><Button disabled={savingLanguage} onPress={() => setLanguagePickerVisible(false)}>{t(K.common.close)}</Button></Dialog.Actions>
         </Dialog></Portal>
         </SectionCard>
       </Reveal>
@@ -174,9 +174,9 @@ export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabPro
 
       <Reveal delay={140}>
         <SectionCard variant="tree" style={[getFamilyMemberCardStyle(theme), styles.card, { borderColor: theme.colors.error }]}>
-          <Text variant="headlineSmall" style={{ color: theme.colors.error }}>{t('Delete account')}</Text>
+          <Text variant="headlineSmall" style={{ color: theme.colors.error }}>{t(K.myProfile.deleteAccount)}</Text>
           <Text variant="bodySmall" style={[styles.sectionSubtitle, { color: theme.colors.onSurfaceVariant }]}>
-            {t('Permanently remove an unused login and its personal account data. Accounts with shared family activity are handled through support so family history is not damaged.')}
+            {t(K.myProfile.permanentlyRemoveAnUnusedLoginAnd)}
           </Text>
           <View style={styles.dangerActions}>
             <Button
@@ -190,7 +190,7 @@ export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabPro
                 setDeleteDialogVisible(true);
               }}
             >
-              {t('Delete my account')}
+              {t(K.myProfile.deleteMyAccount)}
             </Button>
           </View>
         </SectionCard>
@@ -202,12 +202,12 @@ export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabPro
           onDismiss={() => { if (!accountBusy) setDeleteDialogVisible(false); }}
           style={[GlobalStyles.dialogChrome.dialog, { maxWidth: 480, backgroundColor: theme.colors.surface }]}
         >
-          <Dialog.Title>{t('Permanently delete account?')}</Dialog.Title>
+          <Dialog.Title>{t(K.myProfile.permanentlyDeleteAccount)}</Dialog.Title>
           <Dialog.Content style={{ gap: 12 }}>
-            <Text>{t('This cannot be undone. Type DELETE to confirm. For security, you may be asked to sign out and sign in again first.')}</Text>
+            <Text>{t(K.myProfile.thisCannotBeUndoneTypeDelete)}</Text>
             <TextInput
               mode="outlined"
-              label={t('Type DELETE')}
+              label={t(K.myProfile.typeDelete)}
               autoCapitalize="characters"
               value={deleteConfirmation}
               onChangeText={(value) => { setDeleteConfirmation(value); clearAccountFeedback(); }}
@@ -224,7 +224,7 @@ export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabPro
               disabled={accountBusy || deleteConfirmation.trim().toUpperCase() !== 'DELETE'}
               onPress={() => { void deleteAccount().catch(() => {}); }}
             >
-              {t('Delete permanently')}
+              {t(K.myProfile.deletePermanently)}
             </Button>
           </Dialog.Actions>
         </Dialog>

@@ -75,7 +75,7 @@ export function TreeDetailNodeQuickActionsDialog({
 
       </> : undefined}>
         {person ? <View style={{ alignItems: 'center', gap: 10 }}>
-          <Pressable disabled={!photo} accessibilityRole={photo ? 'button' : undefined} accessibilityLabel={t('View profile photo')} onPress={() => { if (photo) setViewerIndex(person.photos.findIndex(item => item.id === photo.id)); }} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+          <Pressable disabled={!photo} accessibilityRole={photo ? 'button' : undefined} accessibilityLabel={t(K.treeDetail.viewProfilePhoto)} onPress={() => { if (photo) setViewerIndex(person.photos.findIndex(item => item.id === photo.id)); }} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
             <PersonPortrait person={person} size={128} highlighted />
           </Pressable>
           <Text variant="headlineSmall" accessibilityRole="header" style={{ textAlign: 'center', color: theme.colors.onSurface }}>{formatPersonName(person)}</Text>
@@ -84,18 +84,18 @@ export function TreeDetailNodeQuickActionsDialog({
           {!photo && canEdit ? <Button mode="text" icon="camera-plus-outline" contentStyle={compactButtonContent} disabled={mutating} onPress={() => { dismiss(); openPersonPhotos(person); }}>{t(K.personProfile.addPhotoTitle)}</Button> : null}
         </View> : null}
           {treeActions ? <>
-            <Button mode={expandedSection === 'relationship' ? 'contained-tonal' : 'text'} icon={expandedSection === 'relationship' ? 'chevron-up' : 'chevron-down'} compact style={compactButton} contentStyle={compactButtonContent} accessibilityState={{ expanded: expandedSection === 'relationship' }} onPress={() => { toggleSection('relationship'); if (expandedSection !== 'relationship') treeActions.onTrace(); }}>{t('How are we related?')}</Button>
+            <Button mode={expandedSection === 'relationship' ? 'contained-tonal' : 'text'} icon={expandedSection === 'relationship' ? 'chevron-up' : 'chevron-down'} compact style={compactButton} contentStyle={compactButtonContent} accessibilityState={{ expanded: expandedSection === 'relationship' }} onPress={() => { toggleSection('relationship'); if (expandedSection !== 'relationship') treeActions.onTrace(); }}>{t(K.tree.howAreWeRelated)}</Button>
             {expandedSection === 'relationship' ?
             <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: 12, paddingVertical: 10, gap: 8, borderLeftWidth: 2, borderColor: theme.colors.outlineVariant }}>
               {treeActions.relationshipSentences.map((sentence, index) => <Text key={index} style={{ color: theme.colors.onSurface }}>{sentence}</Text>)}
-              {treeActions.hasConnection ? <Button mode="text" icon="family-tree" compact style={compactButton} contentStyle={compactButtonContent} onPress={closeNodeQuickActions}>{t('View highlighted connection')}</Button> : null}
-              <Button mode="text" icon="account-switch-outline" compact style={compactButton} contentStyle={compactButtonContent} onPress={() => { closeNodeQuickActions(); treeActions.onCompare(); }}>{t('Compare with someone else')}</Button>
+              {treeActions.hasConnection ? <Button mode="text" icon="family-tree" compact style={compactButton} contentStyle={compactButtonContent} onPress={closeNodeQuickActions}>{t(K.treeDetail.viewHighlightedConnection)}</Button> : null}
+              <Button mode="text" icon="account-switch-outline" compact style={compactButton} contentStyle={compactButtonContent} onPress={() => { closeNodeQuickActions(); treeActions.onCompare(); }}>{t(K.treeDetail.compareWithSomeoneElse)}</Button>
             </View> : null}
           </> : null}
           {hasFamilyOptions ? <>
-            <Button mode={expandedSection === 'family' ? 'contained-tonal' : 'text'} icon={expandedSection === 'family' ? 'chevron-up' : 'chevron-down'} compact style={compactButton} contentStyle={compactButtonContent} accessibilityState={{ expanded: expandedSection === 'family' }} onPress={() => toggleSection('family')}>{t('Family tree options')}</Button>
+            <Button mode={expandedSection === 'family' ? 'contained-tonal' : 'text'} icon={expandedSection === 'family' ? 'chevron-up' : 'chevron-down'} compact style={compactButton} contentStyle={compactButtonContent} accessibilityState={{ expanded: expandedSection === 'family' }} onPress={() => toggleSection('family')}>{t(K.treeDetail.familyTreeOptions)}</Button>
             {expandedSection === 'family' ? <View style={{ gap: 6, paddingLeft: 8 }}>
-            {treeActions?.onFocusBranch ? <Button mode="text" icon="family-tree" compact style={compactButton} contentStyle={compactButtonContent} onPress={() => { closeNodeQuickActions(); treeActions.onFocusBranch?.(); }}>{t('Focus family branch')}</Button> : null}
+            {treeActions?.onFocusBranch ? <Button mode="text" icon="family-tree" compact style={compactButton} contentStyle={compactButtonContent} onPress={() => { closeNodeQuickActions(); treeActions.onFocusBranch?.(); }}>{t(K.treeDetail.focusFamilyBranch)}</Button> : null}
             {treeActions?.canCollapse ? <Button mode="text" icon="unfold-more-horizontal" compact style={compactButton} contentStyle={compactButtonContent} onPress={() => { closeNodeQuickActions(); treeActions.onToggleBranch(); }}>{t(treeActions.branchCollapsed ? 'Expand branch' : 'Collapse descendants')}</Button> : null}
           {person?.maidenName?.trim() ? (() => {
             const maiden = person.maidenName!.trim();
@@ -127,7 +127,7 @@ export function TreeDetailNodeQuickActionsDialog({
           </> : null}
           <View style={{ gap: 8 }}>
             {canEdit && person ? (
-              <Button mode="outlined" icon={expandedSection === 'add' ? 'chevron-up' : 'account-plus-outline'} compact style={BUTTON_CHROME} contentStyle={compactButtonContent} disabled={mutating} accessibilityState={{ expanded: expandedSection === 'add' }} onPress={() => toggleSection('add')}>{t('Add relative')}</Button>
+              <Button mode="outlined" icon={expandedSection === 'add' ? 'chevron-up' : 'account-plus-outline'} compact style={BUTTON_CHROME} contentStyle={compactButtonContent} disabled={mutating} accessibilityState={{ expanded: expandedSection === 'add' }} onPress={() => toggleSection('add')}>{t(K.treeDetail.addRelative)}</Button>
             ) : null}
               {canEdit && person && expandedSection === 'add' ? <View style={{ gap: 6, padding: 12, borderRadius: 16, backgroundColor: theme.colors.surfaceVariant }}>
                 {([
@@ -135,8 +135,8 @@ export function TreeDetailNodeQuickActionsDialog({
                   { mode: 'child-of', label: K.relationship.addChild, icon: 'account-arrow-down-outline' },
                   { mode: 'spouse-of', label: K.relationship.addSpouse, icon: 'account-heart-outline' },
                 ] as const).map(action => <Button key={action.mode} mode="text" icon={action.icon} compact style={compactButton} contentStyle={compactButtonContent} disabled={mutating} onPress={() => { dismiss(); openCreateRelativeDialog(action.mode, person); }}>{t(action.label)}</Button>)}
-                <Button mode="text" icon="account-multiple-outline" compact style={compactButton} contentStyle={compactButtonContent} disabled={mutating || !hasParents} onPress={() => { setSiblingPerson(person); dismiss(); }}>{t('Add sibling')}</Button>
-                {!hasParents ? <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, lineHeight: 20, paddingHorizontal: 12, paddingBottom: 6 }}>{t('Add a parent first, then connect a sibling through that shared parent.')}</Text> : null}
+                <Button mode="text" icon="account-multiple-outline" compact style={compactButton} contentStyle={compactButtonContent} disabled={mutating || !hasParents} onPress={() => { setSiblingPerson(person); dismiss(); }}>{t(K.relationship.addSibling)}</Button>
+                {!hasParents ? <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, lineHeight: 20, paddingHorizontal: 12, paddingBottom: 6 }}>{t(K.treeDetail.addAParentFirstThenConnect)}</Text> : null}
                 {treeActions?.siblings.map(sibling => <Button key={sibling.label} mode="text" icon="account-multiple-plus-outline" compact style={compactButton} contentStyle={compactButtonContent} disabled={mutating} onPress={() => { dismiss(); sibling.onPress(); }}>{sibling.label}</Button>)}
               </View> : null}
           </View>

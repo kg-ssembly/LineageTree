@@ -345,7 +345,7 @@ export function MainNoTreeGate({
             onPress={() => controller.navigation.navigate('Main', { screen: 'myProfile' })}
             style={localStyles.secondaryAction}
           >
-            {controller.t('Already have a profile? Connect another sign-in method')}
+            {controller.t(K.main.alreadyHaveAProfileConnectAnother)}
           </Button>
           </SectionCard>
         </Reveal>

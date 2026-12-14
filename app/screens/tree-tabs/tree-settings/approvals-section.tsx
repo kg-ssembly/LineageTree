@@ -62,8 +62,8 @@ export function ApprovalsSection({
         </View>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <Button mode={reviewFilter === 'all' ? 'contained-tonal' : 'outlined'} onPress={() => setReviewFilter('all')}>{t('All pending')}</Button>
-          <Button mode={reviewFilter === 'mine' ? 'contained-tonal' : 'outlined'} onPress={() => setReviewFilter('mine')}>{t('Needs my review')}</Button>
+          <Button mode={reviewFilter === 'all' ? 'contained-tonal' : 'outlined'} onPress={() => setReviewFilter('all')}>{t(K.treeTabs.allPending)}</Button>
+          <Button mode={reviewFilter === 'mine' ? 'contained-tonal' : 'outlined'} onPress={() => setReviewFilter('mine')}>{t(K.treeTabs.needsMyReview)}</Button>
         </View>
         {visibleRequests.length > 0 ? (
           <View style={{ gap: 12 }}>
@@ -81,7 +81,7 @@ export function ApprovalsSection({
                             {canReview ? t(K.treeSettings.needsYourReview) : t(K.treeSettings.awaitingReview)}
                           </Chip>
                           <Chip compact icon={expiresSoon ? 'timer-alert-outline' : 'timer-outline'}>
-                            {expiresSoon ? t('Approval deadline reached. Waiting for automatic processing.') : t(K.treeSettings.autoApprovesAt, { date: new Date(request.expiresAtMillis).toLocaleString() })}
+                            {expiresSoon ? t(K.treeTabs.approvalDeadlineReachedWaitingForAutomatic) : t(K.treeSettings.autoApprovesAt, { date: new Date(request.expiresAtMillis).toLocaleString() })}
                           </Chip>
                         </View>
                         <Text variant="titleMedium" style={styles.selfAssignmentTitle}>{request.title}</Text>
@@ -113,12 +113,12 @@ export function ApprovalsSection({
           <View style={styles.emptyState}>
             <Text variant="titleMedium">{t(K.treeSettings.nothingWaitingOnYourEye)}</Text>
             <Text variant="bodyMedium" style={[styles.stateText, { color: theme.colors.onSurfaceVariant }]}>
-              {t('Fresh edits from collaborators will appear here whenever they need a quick review.')}
+              {t(K.treeTabs.freshEditsFromCollaboratorsWillAppear)}
             </Text>
           </View>
         )}
       </SectionCard>
-      <Button mode="outlined" icon={settingsVisible ? 'chevron-up' : 'chevron-down'} onPress={() => setSettingsVisible(value => !value)}>{t('Approval settings')}</Button>
+      <Button mode="outlined" icon={settingsVisible ? 'chevron-up' : 'chevron-down'} onPress={() => setSettingsVisible(value => !value)}>{t(K.treeSettings.approvalSettings)}</Button>
       {settingsVisible ? <>
       <SectionCard style={getTreeSettingsFamilyMemberCardStyle(theme)}>
         <View style={styles.sectionHeader}>

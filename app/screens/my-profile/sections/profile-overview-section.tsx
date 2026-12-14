@@ -8,6 +8,7 @@ import { getFamilyMemberCardStyle } from '../../profile-shared/profile-card-shar
 import type { PersonPhoto, PersonRecord } from '../../../../components/dto/person';
 import type { RelationshipRecord } from '../../../../components/dto/relationship';
 import { ProfileOverviewCard } from '../../profile-shared/profile-overview-card';
+import { I18N_KEYS as K } from '../../../../i18n/keys';
 
 export function ProfileOverviewSection({
   linkedPerson,
@@ -33,11 +34,11 @@ export function ProfileOverviewSection({
   const [showSuggestions, setShowSuggestions] = useState(false);
   return (<>
     <SectionCard variant="person" style={[getFamilyMemberCardStyle(theme), { gap: 16 }]}>
-      <Text variant="titleLarge">{t('About')}</Text>
+      <Text variant="titleLarge">{t(K.myProfile.about)}</Text>
       {[['Birth date', formatPersonDate(linkedPerson.birthDate)], ['Place of origin', linkedPerson.birthPlace], ['Hometown', linkedPerson.hometown], ['Maiden name', linkedPerson.maidenName], ...(linkedPerson.deathDate ? [['Death date', formatPersonDate(linkedPerson.deathDate)]] : [])].filter(([, value]) => !!value).map(([label, value]) => <View key={label} style={{ gap: 4 }}><Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t(label ?? '')}</Text><Text variant="bodyLarge">{value}</Text></View>)}
-      <Text variant="titleMedium">{t('Biography')}</Text>
-      <Text>{linkedPerson.notes || t('Add a few words about your story using Edit profile.')}</Text>
-      <Button icon={showSuggestions ? 'chevron-up' : 'chevron-down'} style={{ alignSelf: 'flex-start' }} onPress={() => setShowSuggestions(value => !value)}>{t('Profile completeness & suggestions')}</Button>
+      <Text variant="titleMedium">{t(K.myProfile.biography)}</Text>
+      <Text>{linkedPerson.notes || t(K.myProfile.addAFewWordsAboutYour)}</Text>
+      <Button icon={showSuggestions ? 'chevron-up' : 'chevron-down'} style={{ alignSelf: 'flex-start' }} onPress={() => setShowSuggestions(value => !value)}>{t(K.myProfile.profileCompletenessSuggestions)}</Button>
     </SectionCard>
     {showSuggestions ? <ProfileOverviewCard
       person={linkedPerson}

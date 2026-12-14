@@ -138,14 +138,14 @@ export default function PersonFormDialog(props: PersonFormDialogProps) {
     onRestart={setCompleted}
   /> : null}
     <Portal><Dialog visible={props.visible && !!completed} onDismiss={props.onDismiss} style={dialogChrome.dialog}>
-      <Dialog.Title style={dialogChrome.dialogTitle}>{t('Continue building your family')}</Dialog.Title>
+      <Dialog.Title style={dialogChrome.dialogTitle}>{t(K.ui.continueBuildingYourFamily)}</Dialog.Title>
       <Dialog.Content style={entryStyles.section}>
         <Text variant="titleMedium">{completed ? formatPreviewName(completed) : ''}</Text>
-        <Text variant="bodySmall" style={[entryStyles.helper, { color: theme.colors.onSurfaceVariant }]}>{t('Details submitted. Who would you like to add next?')}</Text>
+        <Text variant="bodySmall" style={[entryStyles.helper, { color: theme.colors.onSurfaceVariant }]}>{t(K.ui.detailsSubmittedWhoWouldYouLike)}</Text>
       </Dialog.Content>
       <Dialog.ScrollArea style={dialogChrome.scrollArea}><ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
         {choices.map((choice, index) => <Button key={choice.label} mode={index === 0 ? 'contained' : 'outlined'} contentStyle={{ minHeight: 44 }} onPress={() => restart(choice)}>{t(choice.label)}</Button>)}
-        {completed ? <Button onPress={() => restart({ label: '', connections: [] })}>{t('Add another relative')}</Button> : null}
+        {completed ? <Button onPress={() => restart({ label: '', connections: [] })}>{t(K.ui.addAnotherRelative)}</Button> : null}
       </ScrollView></Dialog.ScrollArea>
       <Dialog.Actions><Button onPress={props.onDismiss}>{t(K.common.done)}</Button></Dialog.Actions>
     </Dialog></Portal>
@@ -578,8 +578,8 @@ function PersonFormDialogContent({
   };
 
   const handleSubmit = async () => {
-    if (birthDate && !personDateBounds(birthDate)) { setShowOptionalDetails(true); setBirthDateError(t('Enter a valid date, year, or approximate year (~1940).')); return; }
-    if (!isPresent && deathDate && !personDateBounds(deathDate)) { setShowOptionalDetails(true); setDeathDateError(t('Enter a valid date, year, or approximate year (~1940).')); return; }
+    if (birthDate && !personDateBounds(birthDate)) { setShowOptionalDetails(true); setBirthDateError(t(K.ui.enterAValidDateYearOr)); return; }
+    if (!isPresent && deathDate && !personDateBounds(deathDate)) { setShowOptionalDetails(true); setDeathDateError(t(K.ui.enterAValidDateYearOr)); return; }
 
     if (!isRelationshipOnlyFlow) {
       const firstError = personValidationFeedback.errors.find((message) => message === t(K.personForm.firstNameRequiredError));
@@ -669,8 +669,8 @@ function PersonFormDialogContent({
   };
 
   const handleNextStep = () => {
-    if (birthDate && !personDateBounds(birthDate)) { setShowOptionalDetails(true); setBirthDateError(t('Enter a valid date, year, or approximate year (~1940).')); return; }
-    if (!isPresent && deathDate && !personDateBounds(deathDate)) { setShowOptionalDetails(true); setDeathDateError(t('Enter a valid date, year, or approximate year (~1940).')); return; }
+    if (birthDate && !personDateBounds(birthDate)) { setShowOptionalDetails(true); setBirthDateError(t(K.ui.enterAValidDateYearOr)); return; }
+    if (!isPresent && deathDate && !personDateBounds(deathDate)) { setShowOptionalDetails(true); setDeathDateError(t(K.ui.enterAValidDateYearOr)); return; }
 
     const firstError = personValidationFeedback.errors.find((message) => message === t(K.personForm.firstNameRequiredError));
     if (firstError) {
@@ -865,7 +865,7 @@ function PersonFormDialogContent({
       if (error instanceof Error && 'remainingRelationships' in error && Array.isArray(error.remainingRelationships)) {
         setPendingRelationships(error.remainingRelationships.map(createPendingRelationshipDraftFromSubmission));
       }
-      setRelationshipError(error instanceof Error ? error.message : t("Save failed. Your changes are still here; try again."));
+      setRelationshipError(error instanceof Error ? error.message : t(K.ui.saveFailedYourChangesAreStill));
       void draft.save().catch(() => {});
     } finally {
       submissionLock.current = false;
@@ -876,12 +876,12 @@ function PersonFormDialogContent({
   return (
     <>
       {closePrompt ? <Portal><Dialog visible onDismiss={() => setClosePrompt(false)} style={dialogChrome.dialog}>
-        <Dialog.Title>{t('Unsaved changes')}</Dialog.Title>
-        <Dialog.Content><Text>{t('Your changes have not been submitted.')}</Text></Dialog.Content>
+        <Dialog.Title>{t(K.ui.unsavedChanges)}</Dialog.Title>
+        <Dialog.Content><Text>{t(K.ui.yourChangesHaveNotBeenSubmitted)}</Text></Dialog.Content>
         <Dialog.Actions style={{ flexWrap: 'wrap' }}>
-          <Button onPress={() => setClosePrompt(false)}>{t('Keep editing')}</Button>
-          <Button onPress={() => { void draft.clear().then(() => { setClosePrompt(false); onDismiss(); }); }}>{t('Discard')}</Button>
-          <Button onPress={() => { void draft.save().then(() => { setClosePrompt(false); onDismiss(); }).catch(() => { setClosePrompt(false); setRelationshipError(t('Draft could not be saved.')); }); }}>{t('Save draft and close')}</Button>
+          <Button onPress={() => setClosePrompt(false)}>{t(K.ui.keepEditing)}</Button>
+          <Button onPress={() => { void draft.clear().then(() => { setClosePrompt(false); onDismiss(); }); }}>{t(K.ui.discard)}</Button>
+          <Button onPress={() => { void draft.save().then(() => { setClosePrompt(false); onDismiss(); }).catch(() => { setClosePrompt(false); setRelationshipError(t(K.ui.draftCouldNotBeSaved)); }); }}>{t(K.ui.saveDraftAndClose)}</Button>
         </Dialog.Actions>
       </Dialog></Portal> : null}
       <Portal>
@@ -897,20 +897,20 @@ function PersonFormDialogContent({
           <Dialog.ScrollArea style={[dialogChrome.scrollArea, styles.scrollArea]}>
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               {showExistingChoicesFirst ? <View style={{ gap: 16, paddingBottom: 12 }}>
-                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, lineHeight: 22 }}>{t('Is this someone already in your tree?')}</Text>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, lineHeight: 22 }}>{t(K.ui.isThisSomeoneAlreadyInYour)}</Text>
                 <View style={[entryStyles.panel, { backgroundColor: theme.colors.elevation.level1 }]}>
-                  <Text variant="titleSmall">{t('Possible connections')}</Text>
+                  <Text variant="titleSmall">{t(K.ui.possibleConnections)}</Text>
                   <Text variant="bodySmall" style={[entryStyles.helper, { color: theme.colors.onSurfaceVariant }]}>{t(entryAnchor?.mode === 'spouse-of' ? 'Shared children suggest a possible connection.'
                     : entryAnchor?.mode === 'parent-of' ? 'Suggested from recorded family connections.' : 'Suggested from a partner’s recorded children.')}</Text>
-                  {possibleConnections.map((p) => <ExistingMemberChoice key={p.id} person={p} accessibilityLabel={t('Connect {name}', { name: formatPersonName(p) })} onPress={() => onConnectExisting(p, pendingRelationships)} />)}
+                  {possibleConnections.map((p) => <ExistingMemberChoice key={p.id} person={p} accessibilityLabel={t(K.ui.connect, { name: formatPersonName(p) })} onPress={() => onConnectExisting(p, pendingRelationships)} />)}
                 </View>
-                <Text variant="bodySmall" style={[entryStyles.helper, { color: theme.colors.onSurfaceVariant }]}>{t('You can review the relationship before saving.')}</Text>
-                {draft.available ? <Button onPress={restoreDraft}>{t('Restore draft')}</Button> : null}
+                <Text variant="bodySmall" style={[entryStyles.helper, { color: theme.colors.onSurfaceVariant }]}>{t(K.ui.youCanReviewTheRelationshipBefore)}</Text>
+                {draft.available ? <Button onPress={restoreDraft}>{t(K.treeTabs.restoreDraft)}</Button> : null}
               </View> : <>
               {draft.available ? <View>
-                <Text>{t('An unfinished draft is available. Restoring it replaces the fields below.')}</Text>
-                <Button onPress={restoreDraft}>{t('Restore draft')}</Button>
-                <Button onPress={() => { void draft.clear(); }}>{t('Discard saved draft')}</Button>
+                <Text>{t(K.ui.anUnfinishedDraftIsAvailableRestoring)}</Text>
+                <Button onPress={restoreDraft}>{t(K.treeTabs.restoreDraft)}</Button>
+                <Button onPress={() => { void draft.clear(); }}>{t(K.ui.discardSavedDraft)}</Button>
               </View> : null}
               {draft.error ? <HelperText type="error" visible>{draft.error}</HelperText> : null}
               {relationshipError ? <HelperText type="error" visible>{relationshipError}</HelperText> : null}
@@ -922,7 +922,7 @@ function PersonFormDialogContent({
 
               {quickAdd ? <View style={{ gap: 16, marginBottom: 16 }}>
                 <View style={entryStyles.section}>
-                  <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t('Quick add')}</Text>
+                  <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.ui.quickAdd)}</Text>
                   {entryAnchor && entryAnchor.mode !== 'spouse-of' ? <View style={entryStyles.choices}>
                     {([{ gender: 'male', label: entryAnchor.mode === 'parent-of' ? 'Father' : 'Son', action: entryAnchor.mode === 'parent-of' ? 'Add father' : 'Add son' },
                       { gender: 'female', label: entryAnchor.mode === 'parent-of' ? 'Mother' : 'Daughter', action: entryAnchor.mode === 'parent-of' ? 'Add mother' : 'Add daughter' },
@@ -937,15 +937,15 @@ function PersonFormDialogContent({
                   })}
                 </View>
                 {entryAnchor?.mode === 'child-of' ? <View style={[entryStyles.panel, { backgroundColor: theme.colors.elevation.level1 }]}>
-                  <Text variant="titleSmall">{t('Other parent')}</Text>
-                  <Text variant="bodySmall" style={[entryStyles.helper, { color: theme.colors.onSurfaceVariant }]}>{t('Choose who to connect, or leave this unrecorded.')}</Text>
+                  <Text variant="titleSmall">{t(K.ui.otherParent)}</Text>
+                  <Text variant="bodySmall" style={[entryStyles.helper, { color: theme.colors.onSurfaceVariant }]}>{t(K.ui.chooseWhoToConnectOrLeave)}</Text>
                   <View style={entryStyles.choices}>
                     {otherParentCandidates.map((p) => <Chip key={p.id} selected={pendingRelationships.some((c) => c.mode === 'child-of' && c.relatedPersonId === p.id)} onPress={() => { void chooseOtherParent(p); }}>{formatPersonName(p)}</Chip>)}
-                    <Chip selected={pendingRelationships.filter((c) => c.mode === 'child-of').length === 1} onPress={() => setPendingRelationships((previous) => previous.filter((c) => c.mode !== 'child-of' || c.relatedPersonId === entryAnchor.relatedPersonId))}>{t('Not recorded')}</Chip>
-                    <Chip icon="account-search-outline" onPress={() => openAddConnectionDialog('child-of')}>{t('Someone else')}</Chip>
+                    <Chip selected={pendingRelationships.filter((c) => c.mode === 'child-of').length === 1} onPress={() => setPendingRelationships((previous) => previous.filter((c) => c.mode !== 'child-of' || c.relatedPersonId === entryAnchor.relatedPersonId))}>{t(K.ui.notRecorded)}</Chip>
+                    <Chip icon="account-search-outline" onPress={() => openAddConnectionDialog('child-of')}>{t(K.ui.someoneElse)}</Chip>
                   </View>
                 </View> : null}
-                <Button compact icon="pencil-outline" style={entryStyles.textAction} labelStyle={entryStyles.actionLabel} accessibilityLabel={t('Review or change relationships')} onPress={() => { setUseDetailedFlow(true); setCurrentStep(2); }} disabled={isBusy}>{t('Edit connections')}</Button>
+                <Button compact icon="pencil-outline" style={entryStyles.textAction} labelStyle={entryStyles.actionLabel} accessibilityLabel={t(K.ui.reviewOrChangeRelationships)} onPress={() => { setUseDetailedFlow(true); setCurrentStep(2); }} disabled={isBusy}>{t(K.ui.editConnections)}</Button>
               </View> : null}
               {mode === 'create' && currentStep === 2 ? (
                 <>
@@ -1113,21 +1113,21 @@ function PersonFormDialogContent({
                     {firstNameError}
                   </HelperText>
                   {matches.length ? <View style={[entryStyles.panel, { backgroundColor: theme.colors.elevation.level1, marginBottom: 12 }]}>
-                    <Text variant="titleSmall">{t('Already in your tree?')}</Text>
-                    {matches.map((p) => <ExistingMemberChoice key={p.id} person={p} disabled={!pendingRelationships.length} accessibilityLabel={t('Connect existing person')} onPress={() => onConnectExisting(p, pendingRelationships)} />)}
+                    <Text variant="titleSmall">{t(K.ui.alreadyInYourTree)}</Text>
+                    {matches.map((p) => <ExistingMemberChoice key={p.id} person={p} disabled={!pendingRelationships.length} accessibilityLabel={t(K.ui.connectExistingPerson)} onPress={() => onConnectExisting(p, pendingRelationships)} />)}
                   </View> : null}
-                  {pendingMatches.map((p) => <HelperText key={p.id} type="info" visible>{t('Awaiting approval: {name}. Review the pending request before creating another person.', { name: formatPersonName(p) })}</HelperText>)}
+                  {pendingMatches.map((p) => <HelperText key={p.id} type="info" visible>{t(K.ui.awaitingApprovalReviewThePendingRequest, { name: formatPersonName(p) })}</HelperText>)}
                   <HelperText type="info" visible={personValidationFeedback.warnings.length > 0}>
                     {personValidationFeedback.warnings[0] ?? ''}
                   </HelperText>
 
 
                   <View style={[styles.sectionSpacing, { gap: 10 }]}>
-                    <TextInput mode="outlined" label={t('Current / last-used surname')} accessibilityLabel={t('Current / last-used surname')} value={lastName}
+                    <TextInput mode="outlined" label={t(K.ui.currentLastUsedSurname)} accessibilityLabel={t(K.ui.currentLastUsedSurname)} value={lastName}
                       onChangeText={value => { setLastName(value); setLastNameError(null); }}
                       disabled={isBusy} error={!!lastNameError} />
-                    <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t('The surname this person uses now, or last used.')}</Text>
-                    {pendingRelationships.some(r => r.mode === 'spouse-of') ? <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t('Enter this person’s own surname. Marriage does not always change a surname.')}</Text> : null}
+                    <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.ui.theSurnameThisPersonUsesNow)}</Text>
+                    {pendingRelationships.some(r => r.mode === 'spouse-of') ? <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.ui.enterThisPersonSOwnSurname)}</Text> : null}
                     {mode === 'create' ? <>
                       <Text variant="bodySmall">{t(pendingRelationships.some(r => r.mode === 'child-of') ? 'Which surname does this child use?' : 'Choose a suggestion or enter another surname above.')}</Text>
                       <View style={entryStyles.choices}>
@@ -1137,22 +1137,22 @@ function PersonFormDialogContent({
                         }), initialValues?.lastName ?? '', ...uniqueLastNames])].filter(Boolean).slice(0, 6).map(value =>
                           <Chip key={value} selected={lastName === value} disabled={isBusy} onPress={() => { setLastName(value); setLastNameError(null); }}>{value}</Chip>)}
                       </View>
-                      {pendingRelationships.some(r => r.mode === 'child-of') ? <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t('A child can use either parent’s surname or another surname.')}</Text> : null}
+                      {pendingRelationships.some(r => r.mode === 'child-of') ? <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.ui.aChildCanUseEitherParent)}</Text> : null}
                     </> : null}
                     {lastNameError ? <HelperText type="error" visible>{lastNameError}</HelperText> : null}
-                    <Text variant="titleSmall">{t('Was their surname at birth different?')}</Text>
+                    <Text variant="titleSmall">{t(K.ui.wasTheirSurnameAtBirthDifferent)}</Text>
                     <View style={entryStyles.choices}>
                       {(['same', 'different', 'unknown'] as const).map(choice => <Chip key={choice} selected={birthSurnameChoice === choice} disabled={isBusy}
                         onPress={() => setBirthSurnameChoice(choice)}>{t(choice === 'same' ? 'Same' : choice === 'different' ? 'Different' : 'Not sure')}</Chip>)}
                     </View>
                     {birthSurnameChoice === 'different' ? <>
-                      <TextInput mode="outlined" label={t('Birth surname (maiden surname)')} accessibilityLabel={t('Birth surname (maiden surname)')} value={maidenName} onChangeText={setMaidenName} disabled={isBusy} />
-                      <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t('Their surname at birth, if different. Leave blank if unknown.')}</Text>
-                      {maidenName.trim() && lastName.trim() ? <Button icon="swap-vertical" disabled={isBusy} onPress={() => { setLastName(maidenName); setMaidenName(lastName); }}>{t('Swap surnames')}</Button> : null}
+                      <TextInput mode="outlined" label={t(K.ui.birthSurnameMaidenSurname)} accessibilityLabel={t(K.ui.birthSurnameMaidenSurname)} value={maidenName} onChangeText={setMaidenName} disabled={isBusy} />
+                      <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.ui.theirSurnameAtBirthIfDifferent)}</Text>
+                      {maidenName.trim() && lastName.trim() ? <Button icon="swap-vertical" disabled={isBusy} onPress={() => { setLastName(maidenName); setMaidenName(lastName); }}>{t(K.ui.swapSurnames)}</Button> : null}
                     </> : null}
                     {firstName.trim() && lastName.trim() ? <View style={[entryStyles.panel, { backgroundColor: theme.colors.surfaceVariant }]}>
-                      <Text variant="titleSmall">{[firstName.trim(), lastName.trim()].join(' ')}{birthSurnameChoice === 'different' && maidenName.trim() ? ' · ' + t('Born with surname') + ': ' + maidenName.trim() : ''}</Text>
-                      <Text variant="bodySmall">{t('Family relationships are recorded separately from surnames.')}</Text>
+                      <Text variant="titleSmall">{[firstName.trim(), lastName.trim()].join(' ')}{birthSurnameChoice === 'different' && maidenName.trim() ? ' · ' + t(K.ui.bornWithSurname) + ': ' + maidenName.trim() : ''}</Text>
+                      <Text variant="bodySmall">{t(K.ui.familyRelationshipsAreRecordedSeparatelyFrom)}</Text>
                     </View> : null}
                   </View>
 
@@ -1184,9 +1184,9 @@ function PersonFormDialogContent({
 
                   <View style={styles.sectionSpacing}>
                     <Text variant="titleSmall">{t(K.personForm.birthDate)}</Text>
-                    <TextInput mode="outlined" label={t('Date or year (optional)')} value={birthDate} disabled={isBusy}
+                    <TextInput mode="outlined" label={t(K.ui.dateOrYearOptional)} value={birthDate} disabled={isBusy}
                       placeholder="1940, ~1940, or 1940-06-15" onChangeText={setBirthDate} />
-                    <HelperText type="info" visible>{t('Leave blank if unknown. Use ~1940 for an approximate year.')}</HelperText>
+                    <HelperText type="info" visible>{t(K.ui.leaveBlankIfUnknownUse1940)}</HelperText>
                     <View style={styles.birthDateActions}>
                       <Button
                         mode="outlined"
@@ -1214,7 +1214,7 @@ function PersonFormDialogContent({
 
                   <View style={styles.sectionSpacing}>
                     <View style={styles.presentRow}>
-                      <Text variant="titleSmall">{t("Life status")}</Text>
+                      <Text variant="titleSmall">{t(K.ui.lifeStatus)}</Text>
                       <View style={styles.chipGroup}>
                         {(['living', 'deceased', 'unknown'] as const).map((status) => (
                           <Chip key={status} selected={lifeStatus === status} disabled={isBusy}
@@ -1226,7 +1226,7 @@ function PersonFormDialogContent({
                     </View>
                     {!isPresent ? (
                       <>
-                        <TextInput mode="outlined" label={t('Death date or year (optional)')} value={deathDate} disabled={isBusy}
+                        <TextInput mode="outlined" label={t(K.ui.deathDateOrYearOptional)} value={deathDate} disabled={isBusy}
                           placeholder="Leave blank if unknown" onChangeText={setDeathDate} />
                         <View style={styles.birthDateActions}>
                           <Button
@@ -1290,7 +1290,7 @@ function PersonFormDialogContent({
             ) : (
               <View />
             )}
-            {showExistingChoicesFirst ? <Button mode="outlined" icon="account-plus-outline" onPress={() => setNewPersonChosen(true)}>{t('Add someone new')}</Button> : <View style={{ flexDirection: 'row', gap: 8 }}>
+            {showExistingChoicesFirst ? <Button mode="outlined" icon="account-plus-outline" onPress={() => setNewPersonChosen(true)}>{t(K.ui.addSomeoneNew)}</Button> : <View style={{ flexDirection: 'row', gap: 8 }}>
               {mode === 'create' && currentStep === 2 && !isRelationshipOnlyFlow ? (
                 <Button onPress={() => setCurrentStep(1)} disabled={isBusy}>
                   {t(K.common.back)}
@@ -1388,12 +1388,12 @@ function PersonFormDialogContent({
                   {previewState.warnings.map((warning) => (
                     <Text key={warning} style={{ color: theme.colors.onSurfaceVariant }}>{warning}</Text>
                   ))}
-                  <Text variant="bodyMedium">{t("Life status")}: {previewState.payload.lifeStatus}</Text>
+                  <Text variant="bodyMedium">{t(K.ui.lifeStatus)}: {previewState.payload.lifeStatus}</Text>
                   <Text variant="bodyMedium">{t(K.personForm.gender)}: {previewState.payload.gender}</Text>
                   {previewState.payload.birthDate ? <Text variant="bodyMedium">{t(K.personProfile.birth)}: {formatPersonDate(previewState.payload.birthDate)}</Text> : null}
                   {previewState.payload.birthPlace ? <Text variant="bodyMedium">{t(K.personProfile.birthPlace)}: {previewState.payload.birthPlace}</Text> : null}
                   {previewState.payload.deathDate ? <Text variant="bodyMedium">{t(K.personProfile.inMemory)}: {formatPersonDate(previewState.payload.deathDate)}</Text> : null}
-                  {previewState.payload.maidenName ? <Text variant="bodyMedium">{t('Birth surname (maiden surname)')}: {previewState.payload.maidenName}</Text> : null}
+                  {previewState.payload.maidenName ? <Text variant="bodyMedium">{t(K.ui.birthSurnameMaidenSurname)}: {previewState.payload.maidenName}</Text> : null}
                   {previewState.payload.pendingRelationships.length > 0 ? (
                     <View style={styles.sectionSpacing}>
                       <Text variant="titleSmall">{t(K.personForm.relationshipsToAdd)}</Text>
@@ -1405,7 +1405,7 @@ function PersonFormDialogContent({
                           </Text>
                         );
                       })}
-                      <Button onPress={() => { setPreviewState({ visible: false, payload: null, warnings: [] }); setUseDetailedFlow(true); setCurrentStep(2); }}>{t('Review or change relationships')}</Button>
+                      <Button onPress={() => { setPreviewState({ visible: false, payload: null, warnings: [] }); setUseDetailedFlow(true); setCurrentStep(2); }}>{t(K.ui.reviewOrChangeRelationships)}</Button>
                     </View>
                   ) : null}
                 </>
@@ -1416,7 +1416,7 @@ function PersonFormDialogContent({
             <Button onPress={() => setPreviewState({ visible: false, payload: null, warnings: [] })} disabled={isBusy}>{t(K.common.back)}</Button>
             {enableQuickAdd && mode === 'create' && !isRelationshipOnlyFlow ? (
               <Button onPress={() => { void handlePreviewConfirm(true); }} disabled={isBusy || !previewState.payload}>
-                {t('Save and add another')}
+                {t(K.ui.saveAndAddAnother)}
               </Button>
             ) : null}
             <Button

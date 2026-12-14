@@ -971,7 +971,7 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
       <ScrollView contentContainerStyle={styles.compactContent}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <Text variant="titleLarge">{t(activeTab === 'app-settings' ? 'Account & preferences' : activeTab === 'linking' ? 'My place in the tree' : 'Profile')}</Text>
-          {(activeTab === 'app-settings' || activeTab === 'linking') && treeContext ? <Button icon="arrow-left" onPress={() => setActiveTab(shouldShowLinkedProfileTabs ? 'biography' : 'linking')}>{t('Profile')}</Button> : <Button icon="cog-outline" onPress={() => setActiveTab('app-settings')}>{t('Account & preferences')}</Button>}
+          {(activeTab === 'app-settings' || activeTab === 'linking') && treeContext ? <Button icon="arrow-left" onPress={() => setActiveTab(shouldShowLinkedProfileTabs ? 'biography' : 'linking')}>{t(K.navigation.profile)}</Button> : <Button icon="cog-outline" onPress={() => setActiveTab('app-settings')}>{t(K.myProfile.accountPreferences)}</Button>}
         </View>
         {activeTab !== 'app-settings' && activeTab !== 'linking' ? <>
         <ProfileHeroSection
@@ -986,7 +986,7 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
           treeName={profileTree?.name}
         />
 
-        <Button style={{ alignSelf: 'flex-start' }} icon="link-variant" onPress={() => setActiveTab('linking')}>{t('My place in the tree')}</Button>
+        <Button style={{ alignSelf: 'flex-start' }} icon="link-variant" onPress={() => setActiveTab('linking')}>{t(K.myProfile.myPlaceInTheTree)}</Button>
         </> : null}
 
         {shouldShowLinkedProfileTabs && activeTab !== 'app-settings' && activeTab !== 'linking' ? <Reveal delay={70}>
@@ -1025,9 +1025,9 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
         ) : null}
 
         {shouldShowLinkedProfileTabs && ['relationships', 'ascendants', 'descendants'].includes(activeTab) ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Button mode={activeTab === 'relationships' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveTab('relationships')}>{t('Close family')}</Button>
-          <Button mode={activeTab === 'ascendants' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveTab('ascendants')}>{t('Ancestors')}</Button>
-          <Button mode={activeTab === 'descendants' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveTab('descendants')}>{t('Descendants')}</Button>
+          <Button mode={activeTab === 'relationships' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveTab('relationships')}>{t(K.myProfile.closeFamily)}</Button>
+          <Button mode={activeTab === 'ascendants' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveTab('ascendants')}>{t(K.lineage.ancestors)}</Button>
+          <Button mode={activeTab === 'descendants' ? 'contained-tonal' : 'outlined'} onPress={() => setActiveTab('descendants')}>{t(K.lineage.descendantsLabel)}</Button>
         </View> : null}
 
         {shouldShowLinkedProfileTabs && activeTab === 'relationships' && linkedPerson ? (
@@ -1110,10 +1110,10 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
             canCreateSelfProfile={treeContext.canCreateSelfProfile} mutating={treeContext.mutating} userId={treeContext.userId}
             linkSearchQuery={linkSearch} setLinkSearchQuery={setLinkSearch}
             filteredLinkPeople={treeContext.availableSelfLinkPeople.filter(person => formatPersonName(person).toLowerCase().includes(linkSearch.toLowerCase()))}
-            onOpenHelperDialog={() => Alert.alert(t('My place in the tree'), t('Link your account to an existing family member, or add yourself if you are not in the tree yet.'))}
+            onOpenHelperDialog={() => Alert.alert(t(K.myProfile.myPlaceInTheTree), t(K.myProfile.linkYourAccountToAnExisting))}
             onOpenAddSelf={treeContext.onOpenAddSelf} openPersonProfile={treeContext.openPersonProfile}
             onAssignPersonToUser={treeContext.onAssignPersonToUser} openConfirm={treeContext.openConfirm} onClearSelfAssignment={treeContext.onClearSelfAssignment} />
-          {!shouldShowLinkedProfileTabs ? <Button icon="cog-outline" onPress={() => setActiveTab('app-settings')}>{t('Account & preferences')}</Button> : null}
+          {!shouldShowLinkedProfileTabs ? <Button icon="cog-outline" onPress={() => setActiveTab('app-settings')}>{t(K.myProfile.accountPreferences)}</Button> : null}
         </> : null}
 
         {activeTab === 'app-settings' ? (

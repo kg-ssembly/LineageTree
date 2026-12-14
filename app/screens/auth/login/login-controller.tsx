@@ -199,7 +199,7 @@ export function useLoginScreenController(navigation: LoginNavigation) {
 
     try {
       await requestPasswordReset(email.trim());
-      const nextMessage = t('If an account exists for this email, password reset instructions will be sent.');
+      const nextMessage = t(K.auth.ifAnAccountExistsForThis);
       setInlineNoticeMessage(nextMessage);
       setSnackbarMessage(nextMessage);
       setSnackVisible(true);
@@ -235,7 +235,7 @@ export function useLoginScreenController(navigation: LoginNavigation) {
       await signInWithGoogle();
     } catch (error) {
       if (authErrorCode(error) === 'auth/account-exists-with-different-credential') {
-        setInlineNoticeMessage(t('Sign in with your original method, then connect Google in Account & preferences. Your existing profile has not changed.'));
+        setInlineNoticeMessage(t(K.auth.signInWithYourOriginalMethod));
       }
     }
   };

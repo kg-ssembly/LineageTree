@@ -63,7 +63,7 @@ function formatCompactTimestamp(value: string) {
   const diffMinutes = Math.max(0, Math.floor(diffMs / 60000));
 
   if (diffMinutes < 1) {
-    return translate('Now');
+    return translate(K.treeTabs.now);
   }
   if (diffMinutes < 60) {
     return `${diffMinutes}m`;
@@ -472,7 +472,7 @@ export function NotificationsView({
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
                 <Chip compact style={{ height: 28 }}>
-                  {complete ? t('Update') : t('Your response')}
+                  {complete ? t(K.treeTabs.update) : t(K.treeTabs.yourResponse)}
                 </Chip>
                 <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }} numberOfLines={1}>
                   {categoryLabel}{item.treeName ? ` · ${item.treeName}` : ''}
@@ -544,7 +544,7 @@ export function NotificationsView({
           (loadingNotifications || loadingTreeData) && notificationFeed.length === 0 ? (
             <View style={{ alignItems: 'center', paddingVertical: 28, gap: 10 }}>
               <ActivityIndicator color={theme.colors.primary} />
-              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t('Loading family activity…')}</Text>
+              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.treeTabs.loadingFamilyActivity)}</Text>
             </View>
           ) : notificationFeed.length > 0 ? (
             <View style={{ gap: 12, paddingBottom: 8 }}>
@@ -556,7 +556,7 @@ export function NotificationsView({
                   style={embeddedFilter === 'attention' ? { backgroundColor: theme.colors.secondaryContainer } : undefined}
                   textStyle={embeddedFilter === 'attention' ? { color: theme.colors.onSecondaryContainer } : undefined}
                 >
-                  {t('Needs your response')} ({feedMetrics.attentionItems.length})
+                  {t(K.treeTabs.needsYourResponse)} ({feedMetrics.attentionItems.length})
                 </Chip>
                 <Chip
                   compact
@@ -565,28 +565,28 @@ export function NotificationsView({
                   style={embeddedFilter === 'done' ? { backgroundColor: theme.colors.tertiaryContainer } : undefined}
                   textStyle={embeddedFilter === 'done' ? { color: theme.colors.onTertiaryContainer } : undefined}
                 >
-                  {t('Family updates')} ({feedMetrics.completedItems.length})
+                  {t(K.treeTabs.familyUpdates)} ({feedMetrics.completedItems.length})
                 </Chip>
               </View>
               {(embeddedFilter === 'attention' ? feedMetrics.embeddedAttentionItems : feedMetrics.embeddedCompletedItems).length > 0 ? (
                 <View style={{ gap: 8 }}>
                   {(embeddedFilter === 'attention' ? feedMetrics.embeddedAttentionItems : feedMetrics.embeddedCompletedItems).map(renderCompactRow)}
-                  <Button icon="arrow-right" style={{ alignSelf: 'flex-start' }} onPress={() => navigation.navigate('notifications')}>{t('Open family inbox')}</Button>
+                  <Button icon="arrow-right" style={{ alignSelf: 'flex-start' }} onPress={() => navigation.navigate('notifications')}>{t(K.treeTabs.openFamilyInbox)}</Button>
                   {embeddedFilter === 'attention' && feedMetrics.attentionItems.length > feedMetrics.embeddedAttentionItems.length ? (
                     <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                      {t('Showing the latest {count} items first.', { count: feedMetrics.embeddedAttentionItems.length })}
+                      {t(K.treeTabs.showingTheLatestItemsFirst, { count: feedMetrics.embeddedAttentionItems.length })}
                     </Text>
                   ) : null}
                   {embeddedFilter === 'done' && feedMetrics.completedItems.length > feedMetrics.embeddedCompletedItems.length ? (
                     <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                      {t('Showing the latest {count} items first.', { count: feedMetrics.embeddedCompletedItems.length })}
+                      {t(K.treeTabs.showingTheLatestItemsFirst, { count: feedMetrics.embeddedCompletedItems.length })}
                     </Text>
                   ) : null}
                 </View>
               ) : (
                 <View style={{ borderWidth: 1, borderColor: theme.colors.outlineVariant, borderRadius: 14, padding: 14 }}>
                   <Text variant="bodyMedium">
-                    {embeddedFilter === 'attention' ? t(K.notifications.everythingCaughtUp) : t('No family updates yet.')}
+                    {embeddedFilter === 'attention' ? t(K.notifications.everythingCaughtUp) : t(K.treeTabs.noFamilyUpdatesYet)}
                   </Text>
                 </View>
               )}
@@ -595,14 +595,14 @@ export function NotificationsView({
             <View style={styles.emptyState}>
               <Text variant="titleMedium">{t(K.notifications.yourFamilyActivityFeedIsQuiet)}</Text>
               <Text variant="bodyMedium" style={[styles.stateText, { color: theme.colors.onSurfaceVariant }]}>
-                {t('Invites, edits, and merge moments will appear here as more people join in and your story grows.')}
+                {t(K.treeTabs.invitesEditsAndMergeMomentsWill)}
               </Text>
             </View>
           )
         ) : (loadingNotifications || loadingTreeData) && notificationFeed.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: 48, gap: 10 }}>
             <ActivityIndicator color={theme.colors.primary} />
-            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t('Loading family activity…')}</Text>
+            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.treeTabs.loadingFamilyActivity)}</Text>
           </View>
         ) : notificationFeed.length > 0 ? (
           <Reveal delay={60}>
@@ -613,7 +613,7 @@ export function NotificationsView({
                   {notificationFeed.length} total
                 </Chip>
               </View>
-              <Text style={{ color: theme.colors.onSurfaceVariant }}>{t('Requests stay here until a decision is made. Family updates are here to read and enjoy.')}</Text>
+              <Text style={{ color: theme.colors.onSurfaceVariant }}>{t(K.treeTabs.requestsStayHereUntilADecision)}</Text>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Chip
                   compact
@@ -621,7 +621,7 @@ export function NotificationsView({
                   onPress={() => setActiveFilter('attention')}
                   style={activeFilter === 'attention' ? { backgroundColor: theme.colors.primaryContainer } : undefined}
                 >
-                  {t('Needs your response')} ({feedMetrics.attentionItems.length})
+                  {t(K.treeTabs.needsYourResponse)} ({feedMetrics.attentionItems.length})
                 </Chip>
                 <Chip
                   compact
@@ -629,12 +629,12 @@ export function NotificationsView({
                   onPress={() => setActiveFilter('done')}
                   style={activeFilter === 'done' ? { backgroundColor: theme.colors.primaryContainer } : undefined}
                 >
-                  {t('Family updates')} ({feedMetrics.completedItems.length})
+                  {t(K.treeTabs.familyUpdates)} ({feedMetrics.completedItems.length})
                 </Chip>
               </View>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Button mode="outlined" onPress={() => { void handleMarkAllSeen(); }} disabled={mutating || (feedMetrics.unseenDirectIds.length === 0 && !feedMetrics.completedItems.some(item => item.sourceKind && !item.actioned))} style={BUTTON_CHROME} buttonColor={theme.colors.surface} textColor={theme.colors.primary} contentStyle={BUTTON_CONTENT_CHROME}>
-                  {t('Mark all as read')}
+                  {t(K.treeTabs.markAllAsRead)}
                 </Button>
               </View>
           </SectionCard>
@@ -766,7 +766,7 @@ export function NotificationsView({
           <View style={styles.emptyState}>
             <Text variant="titleMedium">{t(K.notifications.yourFamilyActivityFeedIsQuiet)}</Text>
             <Text variant="bodyMedium" style={[styles.stateText, { color: theme.colors.onSurfaceVariant }]}>
-              {t('Invites, edits, and merge moments will appear here as more people join in and your story grows.')}
+              {t(K.treeTabs.invitesEditsAndMergeMomentsWill)}
             </Text>
           </View>
         ) : null}
@@ -860,7 +860,7 @@ export function NotificationsView({
   return (
     <ScrollView contentContainerStyle={styles.content}>
       {content}
-      {hasMoreHistory ? <Button loading={loadingHistory} disabled={loadingHistory} onPress={loadMoreActivity}>{t("Load older activity")}</Button> : null}
+      {hasMoreHistory ? <Button loading={loadingHistory} disabled={loadingHistory} onPress={loadMoreActivity}>{t(K.treeTabs.loadOlderActivity)}</Button> : null}
     </ScrollView>
   );
 }

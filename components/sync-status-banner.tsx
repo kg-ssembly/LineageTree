@@ -5,6 +5,7 @@ import { useAuthStore } from '../stores/auth-store';
 import { useSyncStatusStore } from '../stores/sync-status-store';
 import { useTreeStore } from '../stores/tree-store';
 import { useI18n } from '../hooks/use-i18n';
+import { I18N_KEYS as K } from '../i18n/keys';
 
 export function SyncStatusBanner() {
   const source = useSyncStatusStore((state) => state.source);
@@ -26,6 +27,6 @@ export function SyncStatusBanner() {
   }
   return <View style={{ paddingHorizontal: 16, paddingVertical: 6, backgroundColor: theme.colors.surfaceVariant }}>
     <Text variant="labelSmall" accessibilityLiveRegion="polite">{t(label)}</Text>
-    {source === 'error' && userId ? <Button compact onPress={() => syncFamilyData(userId)}>{t('Retry connection')}</Button> : null}
+    {source === 'error' && userId ? <Button compact onPress={() => syncFamilyData(userId)}>{t(K.ui.retryConnection)}</Button> : null}
   </View>;
 }
