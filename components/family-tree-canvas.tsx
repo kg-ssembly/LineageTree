@@ -1646,7 +1646,7 @@ function FamilyTreeCanvas({
         <Text variant="titleSmall">{t(K.treeInteract.connectTitle, { from: formatPersonName(from), to: formatPersonName(target) })}</Text>
         {(['parent', 'child', 'partner'] as const).map((choice) => (
           <Button key={choice} mode="contained-tonal" compact disabled={connectMenu.busy} onPress={() => { void chooseConnection(choice); }}>
-            {t(choice === 'parent' ? K.treeInteract.connectAsParent : choice === 'child' ? K.treeInteract.connectAsChild : K.treeInteract.connectAsPartner, { to: formatPersonName(target), from: formatPersonName(from) })}
+            {t(choice === 'parent' ? K.treeInteract.connectAsParent : choice === 'child' ? K.treeInteract.connectAsChild : K.treeInteract.connectAsPartner, { to: target.firstName || formatPersonName(target), from: from.firstName || formatPersonName(from) })}
           </Button>
         ))}
         {connectMenu.error ? <Text variant="bodySmall" style={{ color: theme.colors.error }}>{connectMenu.error}</Text> : null}
