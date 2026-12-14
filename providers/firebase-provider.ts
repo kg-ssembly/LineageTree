@@ -16,6 +16,7 @@ import { getFunctions } from 'firebase/functions';
 import { getStorage } from 'firebase/storage';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { setupAppCheck } from './app-check';
 
 const getReactNativePersistence = (
   FirebaseAuth as typeof FirebaseAuth & {
@@ -47,6 +48,9 @@ if (missingKeys.length > 0) {
 
 const isNewApp = getApps().length === 0;
 const app = isNewApp ? initializeApp(firebaseConfig) : getApp();
+
+// App Check must start before Firestore/Storage/Functions issue their first request.
+if (isNewApp) setupAppCheck(app);
 
 // initializeAuth must be called on first init; fall back to getAuth on Fast Refresh
 let auth: ReturnType<typeof getAuth>;

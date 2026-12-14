@@ -13,7 +13,8 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import sgMail from '@sendgrid/mail';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { proposeLinkedUpdates, unlinkProfiles } from './services/linked-profile-function';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { HttpsError } from 'firebase-functions/v2/https';
+import { callable } from './shared/app-check';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import {
   buildInviteEmailTemplate,
@@ -36,24 +37,24 @@ const approvalDecisionFunction = new ApprovalDecisionFunction(db);
 const mergeReviewFunction = new MergeReviewFunction(db);
 const treeDeletionFunction = new TreeDeletionFunction(db);
 
-export const createTreeServer = onCall({ region: 'us-central1' }, async request => {
+export const createTreeServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to create a tree.');
   const result = await createTreeRecord(db, request.auth.uid, request.data ?? {});
   await recordMeaningfulUse(request.auth.uid);
   return result;
 });
-export const createSurnameTreeServer = onCall({ region: 'us-central1', timeoutSeconds: 540 }, async request => {
+export const createSurnameTreeServer = callable({ region: 'us-central1', timeoutSeconds: 540 }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to create a tree.');
   const result = await createSurnameTree(db, request.auth.uid, String(request.data?.sourceTreeId ?? ''), String(request.data?.surname ?? ''));
   await recordMeaningfulUse(request.auth.uid);
   return result;
 });
 
-export const readTreeGraphServer = onCall({ region: 'us-central1' }, async request => {
+export const readTreeGraphServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to view a family tree.');
   return readTreeGraph(db, request.auth.uid, request.data ?? {});
 });
-export const manageCollaboratorServer = onCall({ region: 'us-central1' }, async request => {
+export const manageCollaboratorServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to manage collaborators.');
   return manageCollaborator(db, request.auth.uid, request.data ?? {});
 });
@@ -61,24 +62,24 @@ export const manageCollaboratorServer = onCall({ region: 'us-central1' }, async 
 export const proposeLinkedProfileUpdates = onDocumentUpdated({ document: 'persons/{personId}', region: 'us-central1', retry: true }, async event => {
   if (event.data) await proposeLinkedUpdates(db, event.params.personId, event.data.before.data(), event.data.after.data(), event.id);
 });
-export const unlinkProfilesServer = onCall({ region: 'us-central1' }, async request => {
+export const unlinkProfilesServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to unlink profiles.');
   await unlinkProfiles(db, request.auth.uid, String(request.data?.requestId ?? ''));
   return { ok: true };
 });
 
-export const submitFamilyChangeServer = onCall({ region: 'us-central1' }, async request => {
+export const submitFamilyChangeServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to submit a change.');
   const result = await new ApprovalSubmissionFunction(db).submit(request.auth.uid, request.data);
   await recordMeaningfulUse(request.auth.uid);
   return result;
 });
 
-export const searchTreeDirectoryServer = onCall({ region: 'us-central1' }, async request => {
+export const searchTreeDirectoryServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to find a tree.');
   return searchTreeDirectory(db, request.auth.uid, request.data ?? {});
 });
-export const lookupAccountServer = onCall({ region: 'us-central1' }, async request => {
+export const lookupAccountServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to find an account.');
   return lookupAccount(db, request.auth.uid, request.data ?? {});
 });
@@ -281,7 +282,7 @@ function roleLabel(role?: string) {
   return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
-export const sendWelcomeEmail = onCall(
+export const sendWelcomeEmail = callable(
   {
     region: 'us-central1',
     secrets: [SENDGRID_API_KEY],
@@ -314,7 +315,7 @@ export const sendWelcomeEmail = onCall(
   },
 );
 
-export const sendTreeInviteEmail = onCall(
+export const sendTreeInviteEmail = callable(
   {
     region: 'us-central1',
     secrets: [SENDGRID_API_KEY],
@@ -366,7 +367,7 @@ export const sendTreeInviteEmail = onCall(
   },
 );
 
-export const sendPasswordResetEmail = onCall(
+export const sendPasswordResetEmail = callable(
   {
     region: 'us-central1',
     secrets: [SENDGRID_API_KEY],
@@ -407,7 +408,7 @@ export const sendPasswordResetEmail = onCall(
   },
 );
 
-export const sendMagicLinkEmail = onCall(
+export const sendMagicLinkEmail = callable(
   {
     region: 'us-central1',
     secrets: [SENDGRID_API_KEY],
@@ -496,7 +497,7 @@ export const sendNotificationEmailOnCreate = onDocumentCreated(
   },
 );
 
-export const createMergeRequestServer = onCall(
+export const createMergeRequestServer = callable(
   { region: 'us-central1' },
   async (request) => {
     assertAuthenticated(request.auth?.uid);
@@ -509,7 +510,7 @@ export const createMergeRequestServer = onCall(
   },
 );
 
-export const reviewMergeRequestServer = onCall(
+export const reviewMergeRequestServer = callable(
   {
     region: 'us-central1',
   },
@@ -538,7 +539,7 @@ export const reviewMergeRequestServer = onCall(
   },
 );
 
-export const decideApprovalRequestServer = onCall(
+export const decideApprovalRequestServer = callable(
   {
     region: 'us-central1',
   },
@@ -559,7 +560,7 @@ export const decideApprovalRequestServer = onCall(
   },
 );
 
-export const processExpiredApprovalRequestsServer = onCall(
+export const processExpiredApprovalRequestsServer = callable(
   {
     region: 'us-central1',
   },
@@ -575,7 +576,7 @@ export const processExpiredApprovalRequestsServer = onCall(
   },
 );
 
-export const deleteTreeServer = onCall(
+export const deleteTreeServer = callable(
   {
     region: 'us-central1',
   },
@@ -592,12 +593,12 @@ export const deleteTreeServer = onCall(
 );
 
 
-export const restorePersonServer = onCall(async (request) => {
+export const restorePersonServer = callable(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to restore a person.');
   return restoreDeletedPerson(db, request.auth.uid, String(request.data?.treeId ?? ''), String(request.data?.personId ?? ''), request.data?.restoreLinks !== false);
 });
 
-export const archivePersonServer = onCall(async (request) => {
+export const archivePersonServer = callable(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to remove a person.');
   const treeId = String(request.data?.treeId ?? '');
   const personId = String(request.data?.personId ?? '');
@@ -605,13 +606,13 @@ export const archivePersonServer = onCall(async (request) => {
   return archivePerson(db, treeId, personId, request.auth.uid);
 });
 
-export const requestTreeAccessServer = onCall(async (request) => {
+export const requestTreeAccessServer = callable(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to request access.');
   const result = await requestTreeAccess(db, request.auth.uid, String(request.data?.treeId ?? ''));
   await recordMeaningfulUse(request.auth.uid);
   return result;
 });
-export const respondToTreeAccessServer = onCall(async (request) => {
+export const respondToTreeAccessServer = callable(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to respond.');
   return respondToAccess(db, request.auth.uid, String(request.data?.notificationId ?? ''), String(request.data?.status ?? ''));
 });
@@ -620,13 +621,13 @@ export const expireApprovalRequests = onSchedule({ schedule: "every 5 minutes", 
   await approvalDecisionFunction.processScheduledExpirations();
 });
 
-export const markAccountActiveServer = onCall({ region: 'us-central1' }, async request => {
+export const markAccountActiveServer = callable({ region: 'us-central1' }, async request => {
   assertAuthenticated(request.auth?.uid);
   await accountLifecycleFunction.markActive(request.auth!.uid);
   return { ok: true };
 });
 
-export const deleteMyAccountServer = onCall({ region: 'us-central1' }, async request => {
+export const deleteMyAccountServer = callable({ region: 'us-central1' }, async request => {
   assertAuthenticated(request.auth?.uid);
   const authenticatedAtSeconds = Number(request.auth?.token.auth_time ?? 0);
   if (!authenticatedAtSeconds || Date.now() - authenticatedAtSeconds * 1000 > 10 * 60 * 1000) {
