@@ -1,11 +1,10 @@
 import type { TreePersonActions } from '../../../components/tree-exploration';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from 'react-native-paper';
 import type { PersonFormSubmission, PendingRelationshipMode, PendingRelationshipSubmission } from '../../../components/person-form-dialog';
 import type { PersonRecord } from '../../../components/dto/person';
-import type { PersonProfileRouteMemorySection, PersonProfileRouteTab, RootStackParamList } from '../../../components/dto/navigation';
+import type { PersonProfileRouteMemorySection, PersonProfileRouteTab } from '../../../components/dto/navigation';
 import { DEFAULT_PARENT_CHILD_RELATIONSHIP_KIND, type ParentChildRelationshipKind, type SpouseRelationshipStatus } from '../../../components/dto/relationship';
 import { getUserDisplayLabel } from '../../../components/dto/user';
 import { formatPersonName } from '../../../components/person-formatting';
@@ -26,7 +25,7 @@ import { useAuthStore } from '../../../stores/auth-store';
 import { useTreeStore } from '../../../stores/tree-store';
 import { useThemeStore } from '../../../stores/theme-store';
 import { useShallow } from 'zustand/react/shallow';
-import { getTreeDeletionImpact, type DiscoverableTreeSummary } from '../../../providers/family-tree-service';
+import { getTreeDeletionImpact } from '../../../providers/family-tree-service';
 import type { SharedTabProps } from '../tree-tab-content';
 import {
   buildSelfAssignmentSuggestions,
@@ -39,91 +38,15 @@ import {
   buildSelfPersonInitialValues,
   createPersonFromFormSubmission,
   findConnectedTreeForSurname,
-  findMaidenTreeCandidates,
-  type MaidenTreeSuggestionCandidate,
+  findMaidenTreeCandidates
 } from '../tree-screen-helpers';
 import { CURRENT_APP_VERSION } from '../../../constants/app-metadata';
 import { getCurrentReleaseNote } from '../../../constants/release-notes';
 import type { AppLanguage } from '../../../i18n';
 import type { ThemePreference } from '../../../constants/theme';
+import { isMainTabName, type Props, type PersonDialogState, type NodeQuickActionState, type ConfirmState, type TreeDialogState, type TreeSettingsFocus, type PriorityAlertState, type TreeNameSuggestionState, type MaidenTreeSuggestionState, type MemberProfileParams } from './main-controller-model';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Main'>;
 
-export type PersonDialogState = {
-  visible: boolean;
-  mode: 'create' | 'edit';
-  person: PersonRecord | null;
-  initialPendingRelationships: PendingRelationshipSubmission[];
-};
-
-export type NodeQuickActionState = {
-  treeActions?: TreePersonActions;
-  visible: boolean;
-  person: PersonRecord | null;
-};
-
-export type ConfirmState = {
-  visible: boolean;
-  title: string;
-  message: string;
-  confirmLabel: string;
-  action: (() => Promise<void>) | null;
-};
-
-export type TreeDialogState = {
-  visible: boolean;
-  mode: 'create' | 'edit';
-  tree: FamilyTree | null;
-};
-
-export type TreeSettingsFocus = {
-  tab: 'approvals' | 'merges' | 'trees';
-  itemId: string;
-  mode: 'approval' | 'merge' | 'trees';
-  token: number;
-} | null;
-
-export type PriorityAlertState = {
-  id: string;
-  kind: 'merge-invite' | 'tree-access-request' | 'tree-access-response' | 'merge-request' | 'merge-history';
-  title: string;
-  message: string;
-  createdAt: string;
-  status?: string;
-  notificationId?: string;
-  sourceTreeId?: string;
-  sourceKind?: 'merge-request' | 'merge-history';
-  sourceId?: string;
-  requestId?: string;
-  seen?: boolean;
-  opened?: boolean;
-};
-
-export type TreeNameSuggestionState = {
-  visible: boolean;
-  requestedName: string;
-  matches: DiscoverableTreeSummary[];
-};
-
-export type MaidenTreeSuggestionState = {
-  visible: boolean;
-  person: PersonRecord | null;
-  relatedTreeCandidates: MaidenTreeSuggestionCandidate[];
-  pendingRelationships: PendingRelationshipSubmission[];
-};
-
-type MemberProfileParams = {
-  treeId: string;
-  personId: string;
-  initialTab?: PersonProfileRouteTab;
-  initialMemorySectionTab?: PersonProfileRouteMemorySection;
-};
-
-const MAIN_TAB_NAMES = ['home', 'notifications', 'tree', 'members', 'treeSettings', 'myProfile'] as const;
-
-function isMainTabName(name: string): name is typeof MAIN_TAB_NAMES[number] {
-  return (MAIN_TAB_NAMES as readonly string[]).includes(name);
-}
 
 export function useMainScreenController({ navigation }: Props) {
   const isFocused = useIsFocused();

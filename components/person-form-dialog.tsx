@@ -2,22 +2,20 @@ import { useFormDraft } from '../hooks/use-form-draft';
 import { useAuthStore } from '../stores/auth-store';
 import { useTreeStore } from '../stores/tree-store';
 import { personDateBounds } from './person-date';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import {
   ActivityIndicator,
   Button,
   Chip,
   Dialog,
   HelperText,
-  IconButton,
-  Icon,
-  List,
+  IconButton, List,
   Portal,
   Switch,
   Text,
   TextInput,
-  useTheme,
+  useTheme
 } from 'react-native-paper';
 import { DatePickerModal } from 'react-native-paper-dates';
 import type { PersonGender, PersonLifeEvent, PersonMutationPayload, PersonPhoto, PersonRecord } from './dto/person';
@@ -33,40 +31,14 @@ import RelationshipSuggestionsDialog from './relationship-suggestions-dialog';
 import RelationshipVisualPreviewDialog from './relationship-visual-preview-dialog';
 import { buildRelationshipSuggestions } from './relationship-suggestions';
 import ConfirmDialog from './confirm-dialog';
-import { PersonPortrait } from './ui/person-portrait';
 import { findFamilyMatches, nextFamilyEntries, possibleFamilyConnections, type FamilyEntryChoice } from './family-entry-guidance';
+import { genderOptions, formatIsoDate, todayDate, parseIsoDate, formatDateButtonLabel, formatPersonName, formatPreviewName, getPendingRelationshipSectionName, getAnchorRelationshipSummary, buildRelationshipPreviewPeople, createValidationPersonRecord, createPendingValidationRelationships, createPendingRelationshipDraftFromSubmission, getPendingRelationshipInitSignature, getRelationshipModeForPerson, type SubmissionPreviewState } from './person-form-model';
+import { entryStyles, ExistingMemberChoice } from './existing-member-choice';
+
+
 
 const styles = GlobalStyles.personFormDialog;
 const dialogChrome = GlobalStyles.dialogChrome;
-const entryStyles = StyleSheet.create({
-  section: { gap: 10 },
-  panel: { padding: 14, borderRadius: 16, gap: 10 },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  helper: { lineHeight: 19 },
-  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, borderWidth: 1, minHeight: 72 },
-  memberText: { flex: 1, minWidth: 0, gap: 3 },
-  name: { lineHeight: 21 },
-  textAction: { alignSelf: 'flex-start', marginLeft: -8 },
-  actionLabel: { fontSize: 13, lineHeight: 18 },
-});
-
-function ExistingMemberChoice({ person, onPress, accessibilityLabel, disabled = false }: {
-  person: PersonRecord; onPress: () => void; accessibilityLabel: string; disabled?: boolean;
-}) {
-  const theme = useTheme();
-  const { t } = useI18n();
-  const details = [person.birthDate ? formatPersonDate(person.birthDate) : '', person.birthPlace].filter(Boolean).join(' · ');
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [entryStyles.memberRow, { backgroundColor: pressed ? theme.colors.surfaceVariant : theme.colors.surface, borderColor: theme.colors.outlineVariant, opacity: disabled ? 0.5 : 1 }]}>
-    <PersonPortrait person={person} size={44} />
-    <View style={entryStyles.memberText}>
-      <Text variant="titleSmall" style={entryStyles.name}>{formatPersonName(person)}</Text>
-      {details ? <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{details}</Text> : null}
-      <Text variant="labelMedium" style={{ color: theme.colors.primary }}>{t('Review connection')}</Text>
-    </View>
-    <Icon source="chevron-right" size={20} color={theme.colors.onSurfaceVariant} />
-  </Pressable>;
-}
 export type PendingRelationshipMode = 'parent-of' | 'child-of' | 'spouse-of';
 
 export interface PendingRelationshipSubmission {
@@ -76,7 +48,7 @@ export interface PendingRelationshipSubmission {
   relationshipStatus?: SpouseRelationshipStatus;
 }
 
-interface PendingRelationshipDraft extends PendingRelationshipSubmission {
+export interface PendingRelationshipDraft extends PendingRelationshipSubmission {
   key: string;
 }
 
@@ -105,191 +77,6 @@ interface PersonFormDialogProps {
   onDismiss: () => void;
   onSubmit: (payload: PersonFormSubmission, options?: { keepOpen: boolean }) => void | PersonRecord | null | Promise<void | PersonRecord | null>;
   onDelete?: () => void | Promise<void>;
-}
-
-type SubmissionPreviewState = {
-  visible: boolean;
-  payload: PersonFormSubmission | null;
-  warnings: string[];
-};
-
-const genderOptions: Array<{ label: string; value: PersonGender }> = [
-  { label: K.common.unspecified, value: 'unspecified' },
-  { label: K.common.female, value: 'female' },
-  { label: K.common.male, value: 'male' },
-  { label: K.common.nonBinary, value: 'non-binary' },
-  { label: K.common.other, value: 'other' },
-];
-
-function formatIsoDate(date: Date) {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-const todayDate = new Date();
-todayDate.setHours(0, 0, 0, 0);
-
-function parseIsoDate(value: string) {
-  if (!value) {
-    return undefined;
-  }
-
-  const parsedDate = new Date(`${value}T00:00:00`);
-  return Number.isNaN(parsedDate.getTime()) ? undefined : parsedDate;
-}
-
-function formatDateButtonLabel(value: string, t: (key: string, values?: Record<string, string | number>) => string) {
-  return value ? formatPersonDate(value) : t(K.common.pickDate);
-}
-
-function formatPersonName(person: PersonRecord) {
-  return [person.firstName, person.middleNames ?? '', person.lastName].join(' ').replace(/\s+/g, ' ').trim();
-}
-
-function formatPreviewName(payload: Pick<PersonFormSubmission, 'firstName' | 'middleNames' | 'lastName'>) {
-  return [payload.firstName, payload.middleNames, payload.lastName].join(' ').replace(/\s+/g, ' ').trim();
-}
-
-
-function getPendingRelationshipSectionName(firstNameValue: string, lastNameValue: string) {
-  const firstName = firstNameValue.trim();
-  if (firstName) {
-    return firstName;
-  }
-
-  return [firstNameValue, lastNameValue].join(' ').replace(/\s+/g, ' ').trim();
-}
-
-function getAnchorRelationshipSummary(
-  relationshipMode: PendingRelationshipMode,
-  relatedPersonName: string,
-  t: (key: string, values?: Record<string, string | number>) => string,
-) {
-  return t(
-    relationshipMode === 'spouse-of'
-      ? K.relationship.createSpouseForName
-      : relationshipMode === 'child-of'
-        ? K.relationship.createChildForName
-        : K.relationship.createParentForName,
-    { name: relatedPersonName },
-  );
-}
-
-function buildRelationshipPreviewPeople(
-  draftPerson: PersonRecord,
-  pendingRelationships: PendingRelationshipDraft[],
-  relationshipCandidatesById: Map<string, PersonRecord>,
-) {
-  const people = new Map<string, PersonRecord>();
-  people.set(draftPerson.id, draftPerson);
-
-  pendingRelationships.forEach((relationship) => {
-    const relatedPerson = relationshipCandidatesById.get(relationship.relatedPersonId);
-    if (relatedPerson) {
-      people.set(relatedPerson.id, relatedPerson);
-    }
-  });
-
-  return [...people.values()];
-}
-
-function createValidationPersonRecord(input: {
-  id?: string;
-  firstName: string;
-  middleNames: string;
-  lastName: string;
-  maidenName: string;
-  birthPlace: string;
-  birthDate: string;
-  deathDate: string;
-  lifeStatus?: import('./dto/person').PersonLifeStatus;
-  gender: PersonGender;
-  notes: string;
-  lifeEvents: PersonLifeEvent[];
-  person?: PersonRecord | null;
-}): PersonRecord {
-  return {
-    id: input.id ?? '__new-person__',
-    treeId: input.person?.treeId ?? '',
-    treeMembershipIds: [],
-    treeMemberships: [],
-    ownerId: input.person?.ownerId ?? '',
-    firstName: input.firstName,
-    middleNames: input.middleNames,
-    lastName: input.lastName,
-    maidenName: input.maidenName,
-    nicknames: [],
-    clanName: '',
-    familyBranch: '',
-    hometown: '',
-    birthPlace: input.birthPlace,
-    surnameVariantHints: [],
-    canonicalPersonId: '',
-    duplicatePersonIds: [],
-    birthDate: input.birthDate,
-    deathDate: input.deathDate,
-    lifeStatus: input.lifeStatus,
-    gender: input.gender,
-    notes: input.notes,
-    lifeEvents: input.lifeEvents,
-    photos: [],
-    preferredPhotoId: '',
-    createdAt: '',
-    updatedAt: '',
-  };
-}
-
-function createPendingValidationRelationships(
-  pendingDrafts: PendingRelationshipDraft[],
-  subjectPersonId: string,
-): RelationshipRecord[] {
-  return pendingDrafts
-    .filter((draft) => draft.relatedPersonId)
-    .map((draft, index) => ({
-      id: `__pending-relationship__-${index}`,
-      treeId: '',
-      ownerId: '',
-      type: draft.mode === 'spouse-of' ? 'spouse' : 'parent-child',
-      fromPersonId: draft.mode === 'child-of' ? draft.relatedPersonId : subjectPersonId,
-      toPersonId: draft.mode === 'child-of' ? subjectPersonId : draft.relatedPersonId,
-      parentChildKind: draft.mode === 'spouse-of' ? undefined : draft.parentChildKind,
-      relationshipStatus: draft.mode === 'spouse-of' ? draft.relationshipStatus : undefined,
-      createdAt: '',
-    }));
-}
-
-function createPendingRelationshipDraftFromSubmission(
-  relationship: PendingRelationshipSubmission,
-): PendingRelationshipDraft {
-  return {
-    key: `${Date.now()}-${Math.random()}`,
-    mode: relationship.mode,
-    relatedPersonId: relationship.relatedPersonId,
-    parentChildKind: relationship.parentChildKind ?? DEFAULT_PARENT_CHILD_RELATIONSHIP_KIND,
-    relationshipStatus: relationship.relationshipStatus ?? DEFAULT_SPOUSE_RELATIONSHIP_STATUS,
-  };
-}
-
-function getPendingRelationshipInitSignature(relationships: PendingRelationshipSubmission[]) {
-  return relationships
-    .map((relationship) => [
-      relationship.mode,
-      relationship.relatedPersonId,
-      relationship.parentChildKind ?? '',
-      relationship.relationshipStatus ?? '',
-    ].join(':'))
-    .sort()
-    .join('|');
-}
-
-function getRelationshipModeForPerson(personId: string, relationship: RelationshipRecord): PendingRelationshipMode {
-  if (relationship.type === 'spouse') {
-    return 'spouse-of';
-  }
-
-  return relationship.fromPersonId === personId ? 'parent-of' : 'child-of';
 }
 
 export default function PersonFormDialog(props: PersonFormDialogProps) {
