@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import {
   ActivityIndicator,
   Button,
@@ -184,6 +184,9 @@ export function AuthFormView({
   onShowPasswordForm,
 }: AuthFormViewProps) {
   const theme = useTheme();
+  // Keep the sign-in buttons above the fold on phones: the logo takes at most ~28% of the height.
+  const { height: windowHeight } = useWindowDimensions();
+  const loginLogoHeight = Math.round(Math.max(160, Math.min(320, windowHeight * 0.28)));
   const hasAlternativeSignIn = Boolean(googleActionLabel && onGoogleAction) || Boolean(magicLinkActionLabel && onMagicLinkAction) || Boolean(phoneActionLabel && onPhoneAction);
   const [countryMenuVisible, setCountryMenuVisible] = React.useState(false);
   const renderField = (field: AuthFieldConfig) => (
@@ -266,7 +269,7 @@ export function AuthFormView({
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {variant === 'login' ? (
           <View style={[styles.heroWrap, styles.loginHero]}>
-            <Image source={APP_LOGO} style={styles.loginLogo} resizeMode="contain" accessibilityLabel="Lineage Tree logo" />
+            <Image source={APP_LOGO} style={[styles.loginLogo, { height: loginLogoHeight }]} resizeMode="contain" accessibilityLabel="Lineage Tree logo" />
           </View>
         ) : (
           <View style={styles.heroWrap}>
