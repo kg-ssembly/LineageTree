@@ -324,3 +324,42 @@ export function buildMergePreview(source: TreeBundle, target: TreeBundle): Merge
       + target.people.reduce((sum, person) => sum + person.photos.length + person.lifeEvents.length, 0),
   };
 }
+
+export type LikelyDuplicatePerson = {
+  person: PersonRecord;
+  score: number;
+  matchedSignals: string[];
+};
+
+/**
+ * Before a new person is saved: which people already in the tree look like the same person?
+ * Reuses the merge scoring (name, surname variants, birth year, parents, spouse, children...).
+ * Only people whose first or full name matches are considered, so a shared surname alone never warns;
+ * the default threshold (42) is first name plus surname, and other shared facts rank matches higher.
+ */
+export function findLikelyDuplicatePeople(
+  candidate: PersonRecord,
+  people: PersonRecord[],
+  relationships: RelationshipRecord[],
+  options: { surnameVariantGroups?: SurnameVariantGroup[]; minScore?: number; limit?: number } = {},
+): LikelyDuplicatePerson[] {
+  const { surnameVariantGroups = [], minScore = 42, limit = 3 } = options;
+  if (normalise(candidate.firstName).length < 2) return [];
+  const peopleById = new Map(people.filter((person) => person.id !== candidate.id).map((person) => [person.id, person]));
+  peopleById.set(candidate.id, candidate);
+  const relationNames = buildRelationshipNamesByPersonId(peopleById, relationships);
+  const tree = { surnameVariantGroups } as unknown as FamilyTree;
+  const candidateFacts = buildPersonMergeFacts(candidate, tree, relationNames);
+
+  return [...peopleById.values()]
+    .filter((person) => person.id !== candidate.id)
+    .map((person) => comparePeople(candidateFacts, buildPersonMergeFacts(person, tree, relationNames)))
+    .filter((match) => match.signals[0]?.matched && match.confidenceScore >= minScore)
+    .sort((left, right) => right.confidenceScore - left.confidenceScore || left.targetPersonId.localeCompare(right.targetPersonId))
+    .slice(0, limit)
+    .map((match) => ({
+      person: peopleById.get(match.targetPersonId)!,
+      score: match.confidenceScore,
+      matchedSignals: match.signals.filter((signal) => signal.matched).map((signal) => signal.label),
+    }));
+}

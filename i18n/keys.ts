@@ -1395,6 +1395,11 @@ export const I18N_KEYS = {
     shareOnWhatsApp: 'invite.shareOnWhatsApp',
     whatsAppMessage: 'invite.whatsAppMessage',
   },
+  duplicates: {
+    mayAlreadyBeInTree: 'duplicates.mayAlreadyBeInTree',
+    checkBeforeAdding: 'duplicates.checkBeforeAdding',
+    matchScore: 'duplicates.matchScore',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -2733,6 +2738,9 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.ui.findAvailableTrees]: "Find available trees",
   [I18N_KEYS.invite.shareOnWhatsApp]: "Share on WhatsApp",
   [I18N_KEYS.invite.whatsAppMessage]: "Join our family tree \"{treeName}\" on Lineage Tree: {link}",
+  [I18N_KEYS.duplicates.mayAlreadyBeInTree]: "This person may already be in your tree",
+  [I18N_KEYS.duplicates.checkBeforeAdding]: "Check these profiles before adding a new one. Connect the existing person instead of creating a duplicate.",
+  [I18N_KEYS.duplicates.matchScore]: "{score}% likely the same person",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;

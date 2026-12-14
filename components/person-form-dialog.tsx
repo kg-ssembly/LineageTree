@@ -34,6 +34,10 @@ import ConfirmDialog from './confirm-dialog';
 import { findFamilyMatches, nextFamilyEntries, possibleFamilyConnections, type FamilyEntryChoice } from './family-entry-guidance';
 import { genderOptions, formatIsoDate, todayDate, parseIsoDate, formatDateButtonLabel, formatPersonName, formatPreviewName, getPendingRelationshipSectionName, getAnchorRelationshipSummary, buildRelationshipPreviewPeople, createValidationPersonRecord, createPendingValidationRelationships, createPendingRelationshipDraftFromSubmission, getPendingRelationshipInitSignature, getRelationshipModeForPerson, type SubmissionPreviewState } from './person-form-model';
 import { entryStyles, ExistingMemberChoice } from './existing-member-choice';
+import { findLikelyDuplicatePeople } from '../providers/merge-intelligence';
+import type { SurnameVariantGroup } from './dto/tree';
+
+const EMPTY_SURNAME_GROUPS: SurnameVariantGroup[] = [];
 
 
 
@@ -344,6 +348,7 @@ function PersonFormDialogContent({
     () => new Map(relationshipCandidates.map((candidate) => [candidate.id, candidate])),
     [relationshipCandidates],
   );
+  const surnameVariantGroups = useTreeStore((state) => state.trees.find((tree) => tree.id === (person?.treeId ?? state.selectedTreeId))?.surnameVariantGroups ?? EMPTY_SURNAME_GROUPS);
   const validationPersonRecord = useMemo(
     () => createValidationPersonRecord({
       id: isRelationshipOnlyFlow ? person?.id : undefined,
@@ -557,6 +562,15 @@ function PersonFormDialogContent({
   const matches = mode === 'create' && !isRelationshipOnlyFlow
     ? findFamilyMatches(firstName, lastName, relationshipCandidates).filter((p) => !pendingRelationships.some((c) => c.relatedPersonId === p.id)) : [];
   const pendingMatches = mode === 'create' && !isRelationshipOnlyFlow ? findFamilyMatches(firstName, lastName, pendingPeople) : [];
+  // Stronger duplicate check, scored like a tree merge: same name plus surname variants,
+  // birth year, parents, spouse or children already in the tree.
+  const likelyDuplicates = useMemo(() => (
+    mode === 'create' && !isRelationshipOnlyFlow
+      ? findLikelyDuplicatePeople(validationPersonRecord, relationshipCandidates, [...relationships, ...pendingValidationRelationships], { surnameVariantGroups })
+        .filter((match) => !pendingRelationships.some((draft) => draft.relatedPersonId === match.person.id))
+      : []
+  ), [isRelationshipOnlyFlow, mode, pendingRelationships, pendingValidationRelationships, relationshipCandidates, relationships, surnameVariantGroups, validationPersonRecord]);
+  const likelyDuplicateIds = new Set(likelyDuplicates.map((match) => match.person.id));
   const otherParentCandidates = entryAnchor?.mode === 'child-of'
     ? relationshipCandidates.filter((p) => p.id !== entryAnchor.relatedPersonId && relationships.some((r) => r.type === 'spouse'
       && [r.fromPersonId, r.toPersonId].includes(entryAnchor.relatedPersonId) && [r.fromPersonId, r.toPersonId].includes(p.id))) : [];
@@ -1112,9 +1126,17 @@ function PersonFormDialogContent({
                   <HelperText type="error" visible={!!firstNameError}>
                     {firstNameError}
                   </HelperText>
-                  {matches.length ? <View style={[entryStyles.panel, { backgroundColor: theme.colors.elevation.level1, marginBottom: 12 }]}>
+                  {likelyDuplicates.length ? <View accessibilityRole="alert" style={[entryStyles.panel, { backgroundColor: theme.colors.errorContainer, marginBottom: 12 }]}>
+                    <Text variant="titleSmall" style={{ color: theme.colors.onErrorContainer }}>{t(K.duplicates.mayAlreadyBeInTree)}</Text>
+                    <Text variant="bodySmall" style={{ color: theme.colors.onErrorContainer }}>{t(K.duplicates.checkBeforeAdding)}</Text>
+                    {likelyDuplicates.map((match) => <View key={match.person.id} style={{ gap: 4 }}>
+                      <ExistingMemberChoice person={match.person} disabled={!pendingRelationships.length} accessibilityLabel={t(K.ui.connectExistingPerson)} onPress={() => onConnectExisting(match.person, pendingRelationships)} />
+                      <Text variant="labelSmall" style={{ color: theme.colors.onErrorContainer }}>{t(K.duplicates.matchScore, { score: match.score })}</Text>
+                    </View>)}
+                  </View> : null}
+                  {matches.filter((p) => !likelyDuplicateIds.has(p.id)).length ? <View style={[entryStyles.panel, { backgroundColor: theme.colors.elevation.level1, marginBottom: 12 }]}>
                     <Text variant="titleSmall">{t(K.ui.alreadyInYourTree)}</Text>
-                    {matches.map((p) => <ExistingMemberChoice key={p.id} person={p} disabled={!pendingRelationships.length} accessibilityLabel={t(K.ui.connectExistingPerson)} onPress={() => onConnectExisting(p, pendingRelationships)} />)}
+                    {matches.filter((p) => !likelyDuplicateIds.has(p.id)).map((p) => <ExistingMemberChoice key={p.id} person={p} disabled={!pendingRelationships.length} accessibilityLabel={t(K.ui.connectExistingPerson)} onPress={() => onConnectExisting(p, pendingRelationships)} />)}
                   </View> : null}
                   {pendingMatches.map((p) => <HelperText key={p.id} type="info" visible>{t(K.ui.awaitingApprovalReviewThePendingRequest, { name: formatPersonName(p) })}</HelperText>)}
                   <HelperText type="info" visible={personValidationFeedback.warnings.length > 0}>
