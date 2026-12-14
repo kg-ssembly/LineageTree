@@ -79,7 +79,13 @@
           }
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "color": "#477B25"
+        }
+      ]
     ],
     "web": {
       "favicon": "./assets/favicon.png",

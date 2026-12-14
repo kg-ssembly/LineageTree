@@ -8,6 +8,7 @@ import { Button, Menu, Text } from 'react-native-paper';
 import type { MainTabParamList, RootStackParamList } from '../../../components/dto/navigation';
 import { I18N_KEYS as K } from '../../../i18n/keys';
 import { useWebFocusRing } from '../../../components/ui';
+import { useBirthdayReminders } from '../../../hooks/use-birthday-reminders';
 import type { useMainScreenController } from './main-controller';
 import type { SharedTabProps } from '../tree-tabs/shared';
 
@@ -338,6 +339,7 @@ export function MainTabNavigator({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   useWebFocusRing(controller.theme.colors.primary);
+  useBirthdayReminders();
   const isDesktopWeb = Platform.OS === 'web' && width >= WEB_DESKTOP_BREAKPOINT;
   const bottomInset = Platform.OS === 'android' && insets.bottom < 24 ? 0 : insets.bottom;
 

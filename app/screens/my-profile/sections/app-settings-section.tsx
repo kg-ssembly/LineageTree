@@ -2,7 +2,9 @@ import { SignInMethodsSection } from './sign-in-methods-section';
 import { PerformanceDiagnostics } from '../../../../components/performance-diagnostics';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Dialog, Portal, RadioButton, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
+import { Button, Dialog, HelperText, Portal, RadioButton, SegmentedButtons, Switch, Text, TextInput, useTheme } from 'react-native-paper';
+import { BIRTHDAY_REMINDERS_SUPPORTED, requestBirthdayReminderPermission } from '../../../../components/birthday-notifications';
+import { useReminderStore } from '../../../../stores/reminder-store';
 import { GlobalStyles, Reveal, SectionCard } from '../../../../components';
 import type { ThemePreference } from '../../../../constants/theme';
 import { useI18n } from '../../../../hooks/use-i18n';
@@ -62,6 +64,9 @@ const styles = StyleSheet.create({
 
 export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabProps) {
   const theme = useTheme();
+  const birthdayRemindersEnabled = useReminderStore((state) => state.birthdayRemindersEnabled);
+  const setBirthdayRemindersEnabled = useReminderStore((state) => state.setBirthdayRemindersEnabled);
+  const [reminderPermissionDenied, setReminderPermissionDenied] = useState(false);
   const [languagePickerVisible, setLanguagePickerVisible] = useState(false);
   const [languageError, setLanguageError] = useState('');
   const [savingLanguage, setSavingLanguage] = useState(false);
@@ -101,6 +106,15 @@ export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabPro
     try { await updatePreferredLanguage(nextLanguage); await setLanguage(nextLanguage); setLanguagePickerVisible(false); }
     catch { setLanguageError(t(K.myProfile.languageCouldNotBeSavedPlease)); }
     finally { setSavingLanguage(false); }
+  };
+
+  const handleBirthdayRemindersChange = async (next: boolean) => {
+    setReminderPermissionDenied(false);
+    if (next && !(await requestBirthdayReminderPermission())) {
+      setReminderPermissionDenied(true);
+      return;
+    }
+    await setBirthdayRemindersEnabled(next);
   };
 
   return (
@@ -165,6 +179,26 @@ export function AppSettingsSection({ onSignOut, authLoading }: UserProfileTabPro
           {languageError ? <Dialog.Content><Text style={{ color: theme.colors.error }}>{languageError}</Text></Dialog.Content> : null}
           <Dialog.Actions><Button disabled={savingLanguage} onPress={() => setLanguagePickerVisible(false)}>{t(K.common.close)}</Button></Dialog.Actions>
         </Dialog></Portal>
+        </SectionCard>
+      </Reveal>
+
+      <Reveal delay={130}>
+        <SectionCard variant="tree" style={[getFamilyMemberCardStyle(theme), styles.card]}>
+          <Text variant="headlineSmall" style={{ color: theme.colors.onSurface }}>{t(K.reminders.settingTitle)}</Text>
+          <Text variant="bodySmall" style={[styles.sectionSubtitle, { color: theme.colors.onSurfaceVariant }]}>
+            {t(BIRTHDAY_REMINDERS_SUPPORTED ? K.reminders.settingSummary : K.reminders.settingWebSummary)}
+          </Text>
+          {BIRTHDAY_REMINDERS_SUPPORTED ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, gap: 12 }}>
+              <Text variant="bodyLarge" style={{ flex: 1 }}>{t(K.reminders.toggleLabel)}</Text>
+              <Switch
+                value={birthdayRemindersEnabled}
+                accessibilityLabel={t(K.reminders.toggleLabel)}
+                onValueChange={(next) => { void handleBirthdayRemindersChange(next); }}
+              />
+            </View>
+          ) : null}
+          {reminderPermissionDenied ? <HelperText type="error" visible>{t(K.reminders.permissionDenied)}</HelperText> : null}
         </SectionCard>
       </Reveal>
 

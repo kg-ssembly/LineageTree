@@ -1455,6 +1455,16 @@ export const I18N_KEYS = {
     printedOn: 'familyData.printedOn',
     peopleCount: 'familyData.peopleCount',
   },
+  reminders: {
+    title: 'reminders.title',
+    body: 'reminders.body',
+    bodyTurning: 'reminders.bodyTurning',
+    settingTitle: 'reminders.settingTitle',
+    settingSummary: 'reminders.settingSummary',
+    settingWebSummary: 'reminders.settingWebSummary',
+    toggleLabel: 'reminders.toggleLabel',
+    permissionDenied: 'reminders.permissionDenied',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -2847,6 +2857,14 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.familyData.children]: "Children",
   [I18N_KEYS.familyData.printedOn]: "Printed on {date}",
   [I18N_KEYS.familyData.peopleCount]: "{count} people",
+  [I18N_KEYS.reminders.title]: "Birthday: {name}",
+  [I18N_KEYS.reminders.body]: "Today is {name}’s birthday. Send them some love.",
+  [I18N_KEYS.reminders.bodyTurning]: "{name} turns {age} today. Send them some love.",
+  [I18N_KEYS.reminders.settingTitle]: "Birthday reminders",
+  [I18N_KEYS.reminders.settingSummary]: "Get a notification on this device on family members’ birthdays.",
+  [I18N_KEYS.reminders.settingWebSummary]: "Birthday notifications work in the Android and iOS apps. On the web, upcoming birthdays appear under Days that matter on Home.",
+  [I18N_KEYS.reminders.toggleLabel]: "Remind me of birthdays",
+  [I18N_KEYS.reminders.permissionDenied]: "Notifications are turned off for Lineage Tree. Turn them on in your device settings to get birthday reminders.",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;
