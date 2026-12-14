@@ -82,6 +82,8 @@ export function useMainScreenController({ navigation }: Props) {
     mutating,
     error,
     notice,
+    noticeUndo,
+    runNoticeUndo,
     selectTree,
     ensureTreeAuxiliaryData,
     addCollaborator,
@@ -144,6 +146,8 @@ export function useMainScreenController({ navigation }: Props) {
     mutating: state.mutating,
     error: state.error,
     notice: state.notice,
+    noticeUndo: state.noticeUndo,
+    runNoticeUndo: state.runNoticeUndo,
     selectTree: state.selectTree,
     ensureTreeAuxiliaryData: state.ensureTreeAuxiliaryData,
     addCollaborator: state.addCollaborator,
@@ -1675,6 +1679,8 @@ export function useMainScreenController({ navigation }: Props) {
     sharedTabProps,
     signOut,
     snackMessage: error ?? notice,
+    /** Undo for the change the snackbar reports (withdraw or reverse it). */
+    snackUndo: !error && noticeUndo ? () => { setSnackVisible(false); void runNoticeUndo(); } : null,
     snackVisible,
     startupModal: {
       currentVersion: currentReleaseNote.version,

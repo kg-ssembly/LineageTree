@@ -26,6 +26,7 @@ import { formatPersonGender, formatPersonName } from '../../../../components/per
 import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import type { SharedTabProps } from '../shared';
+import { buildPendingOverlay, isAwaitingApproval } from '../../../../components/pending-changes';
 
 const dialogChrome = GlobalStyles.dialogChrome;
 const styles = GlobalStyles.treeDetail;
@@ -106,8 +107,9 @@ function TriToggleChip({ label, value, onChange, disabled }: {
 
 export function FamilyMembersView({
   selectedTree,
-  people,
-  relationships,
+  people: savedPeople,
+  relationships: savedRelationships,
+  approvalRequests,
   currentAssignedPerson,
   canEdit,
   mutating,
@@ -117,6 +119,9 @@ export function FamilyMembersView({
 }: SharedTabProps) {
   const theme = useTheme();
   const { t, language } = useI18n();
+  // New people waiting for approval are listed straight away, marked as waiting.
+  const overlay = useMemo(() => buildPendingOverlay(savedPeople, savedRelationships, approvalRequests), [savedPeople, savedRelationships, approvalRequests]);
+  const { people, relationships, personStates } = overlay;
   const [helperVisible, setHelperVisible] = useState(false);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -237,17 +242,23 @@ export function FamilyMembersView({
   const renderMemberItem = useCallback(({ item: person, index }: { item: PersonRecord; index: number }) => {
     const preferredPhoto = getDisplayPersonPhoto(person);
     const isCurrentUsersPerson = currentAssignedPerson?.id === person.id;
+    const pendingState = personStates.get(person.id)?.state;
+    const awaiting = isAwaitingApproval(pendingState);
+    const pendingLabel = awaiting ? t(pendingState === 'pending-remove' ? K.treeInteract.removalPending : K.history.statusPending) : '';
 
     return (
       <Reveal delay={90 + index * 35}>
         <Pressable
           onPress={() => openPersonProfile(person)}
+          disabled={pendingState === 'pending-add'}
           accessibilityRole="button"
-          accessibilityLabel={formatPersonName(person)}
+          accessibilityLabel={[formatPersonName(person), pendingLabel].filter(Boolean).join(', ')}
           style={({ pressed }) => [
             styles.memberListRow,
+            awaiting ? { borderStyle: 'dashed', borderWidth: 1.5 } : null,
+            pendingState === 'pending-remove' ? { opacity: 0.6 } : null,
             {
-              borderColor: theme.colors.outlineVariant,
+              borderColor: awaiting ? theme.colors.primary : theme.colors.outlineVariant,
               backgroundColor: pressed ? theme.colors.elevation.level1 : theme.colors.surface,
             },
           ]}
@@ -284,6 +295,7 @@ export function FamilyMembersView({
             <View style={styles.personNameRow}>
               <Text variant="titleMedium">{formatPersonName(person)}</Text>
               {isCurrentUsersPerson ? <Chip compact icon="account">{t(K.common.you)}</Chip> : null}
+              {awaiting ? <Chip compact icon="clock-outline" textStyle={{ color: theme.colors.primary }}>{pendingLabel}</Chip> : null}
             </View>
             <Text variant="bodySmall" style={[styles.collaboratorMeta, { color: theme.colors.onSurfaceVariant, marginTop: 6 }]}>
               {[person.birthDate ? formatPersonDate(person.birthDate) : null, getPersonPresenceLabel(person)]
@@ -300,6 +312,7 @@ export function FamilyMembersView({
   }, [
     currentAssignedPerson?.id,
     openPersonProfile,
+    personStates,
     t,
     theme.colors.onSurfaceVariant,
     theme.colors.outlineVariant,

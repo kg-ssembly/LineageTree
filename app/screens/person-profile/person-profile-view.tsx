@@ -19,6 +19,7 @@ import type { PersonRelationshipMode } from '../../../components/person-relation
 import type { PendingRelationshipMode, PersonFormSubmission } from '../../../components/person-form-dialog';
 import { useAuthStore } from '../../../stores/auth-store';
 import { useTreeStore } from '../../../stores/tree-store';
+import { PendingChangesBanner } from './sections/pending-changes-banner';
 import type { NewPersonPhotoInput, PersonLifeEvent, PersonMutationPayload, PersonPhoto, PersonRecord, PersonVoiceNote } from '../../../components/dto/person';
 import {
   getDisplayPersonPhoto,
@@ -884,6 +885,7 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
         </Button>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        {person ? <PendingChangesBanner person={person} userId={user?.id} /> : null}
         <Reveal delay={60}>
           <PanelSurface
             style={[getFamilyMemberCardStyle(theme, theme.colors.surface), styles.heroCard]}

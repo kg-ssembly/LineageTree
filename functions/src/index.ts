@@ -568,6 +568,18 @@ export const decideApprovalRequestServer = callable(
   },
 );
 
+export const withdrawApprovalRequestServer = callable(
+  {
+    region: 'us-central1',
+  },
+  async (request) => {
+    assertAuthenticated(request.auth?.uid);
+    const requestId = typeof request.data?.requestId === 'string' ? request.data.requestId.trim() : '';
+    if (!requestId) throw new HttpsError('invalid-argument', 'Choose the change to withdraw.');
+    return approvalDecisionFunction.withdraw(request.auth!.uid, requestId);
+  },
+);
+
 export const processExpiredApprovalRequestsServer = callable(
   {
     region: 'us-central1',

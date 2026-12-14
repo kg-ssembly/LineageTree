@@ -13,7 +13,12 @@ type Write = () => void;
 export class ApprovalDecisionFunction {
   constructor(private readonly db: Firestore) {}
 
-  async decide(actorUserId: string, requestId: string, decision: 'approve' | 'reject', auto = false) {
+  /** The requester takes back their own pending change (the Undo on the app's snackbar). */
+  async withdraw(actorUserId: string, requestId: string) {
+    return this.decide(actorUserId, requestId, 'reject', false, true);
+  }
+
+  async decide(actorUserId: string, requestId: string, decision: 'approve' | 'reject', auto = false, withdraw = false) {
     const requestRef = this.db.collection('approvalRequests').doc(requestId);
     const cleanup = await this.db.runTransaction(async (tx) => {
       const snapshot = await tx.get(requestRef);
@@ -22,7 +27,9 @@ export class ApprovalDecisionFunction {
       const linkId = snapshot.data()?.linkId as string | undefined;
       const tree = await tx.get(this.db.collection('trees').doc(request.treeId));
       if (!tree.exists || tree.data()?.deleting) throw new HttpsError('not-found', 'That tree is unavailable.');
-      if (!auto && (!tree.data()?.memberIds?.includes(actorUserId) || !request.eligibleApproverIds.includes(actorUserId) || actorUserId === request.requestedByUserId)) {
+      if (withdraw) {
+        if (decision !== 'reject' || actorUserId !== request.requestedByUserId) throw new HttpsError('permission-denied', 'Only the person who asked for this change can withdraw it.');
+      } else if (!auto && (!tree.data()?.memberIds?.includes(actorUserId) || !request.eligibleApproverIds.includes(actorUserId) || actorUserId === request.requestedByUserId)) {
         throw new HttpsError('permission-denied', 'You cannot review this approval request.');
       }
       if (request.status !== 'pending') return [];
@@ -54,7 +61,7 @@ export class ApprovalDecisionFunction {
         status: decision === 'approve' ? 'applied' : 'rejected',
         decisionMode: auto ? 'auto' : 'manual', decidedAt: timestamp,
         decidedByUserId: auto ? '' : actorUserId,
-        decidedByLabel: auto ? 'Automatic approval timer' : label?.displayName || label?.email || 'A collaborator',
+        decidedByLabel: auto ? 'Automatic approval timer' : withdraw ? 'Withdrawn by the requester' : label?.displayName || label?.email || 'A collaborator',
         ...(decision === 'approve' ? { appliedAt: timestamp } : {}), updatedAt: timestamp,
       });
       tx.update(tree.ref, { updatedAt: timestamp });

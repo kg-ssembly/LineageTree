@@ -365,8 +365,8 @@ export function MainScreenView({ controller }: { controller: ReturnType<typeof u
       <FloatingSnackbar
         visible={controller.snackVisible}
         onDismiss={controller.dismissSnackbar}
-        duration={5000}
-        action={{ label: controller.t(K.common.dismiss), onPress: controller.dismissSnackbar }}
+        duration={controller.snackUndo ? 8000 : 5000}
+        action={controller.snackUndo ? { label: controller.t(K.undo.undo), onPress: controller.snackUndo } : { label: controller.t(K.common.dismiss), onPress: controller.dismissSnackbar }}
       >
         {controller.snackMessage}
       </FloatingSnackbar>

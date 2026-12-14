@@ -7,7 +7,10 @@ import { useSyncStatusStore } from './sync-status-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import type { createJSONStorage as createJSONStorageFn, persist as persistFn } from 'zustand/middleware';
-import type { ApprovalRequest } from '../components/dto/approval';
+import type { ApprovalRequest, ApprovalSubmissionResult } from '../components/dto/approval';
+import { hapticSuccess } from '../components/haptics';
+import { translate } from '../i18n';
+import { I18N_KEYS } from '../i18n/keys';
 import type { MergeConflictChoice, MergeHistoryRecord, MergeRequestRecord } from '../components/dto/merge';
 import type { AppNotification, NotificationActivityState } from '../components/dto/notification';
 import type { NewPersonPhotoInput, PersonInput, PersonMutationPayload, PersonRecord } from '../components/dto/person';
@@ -29,6 +32,8 @@ import {
   createTree,
   decideApprovalRequest,
   deletePerson,
+  restoreRemovedPerson,
+  withdrawApprovalRequest,
   deleteAllNotifications,
   deleteNotification,
   deleteNotificationActivity,
@@ -160,6 +165,8 @@ interface TreeState {
   mutating: boolean;
   error: string | null;
   notice: string | null;
+  /** Undo for the change the notice reports, while the snackbar shows. Not persisted. */
+  noticeUndo: NoticeUndo | null;
   syncFamilyData: (userId: string | null) => void;
   ensureTreeAuxiliaryData: (treeId: string | null) => void;
   selectTree: (treeId: string | null) => void;
@@ -222,6 +229,7 @@ interface TreeState {
   clearSelfAssignment: (treeId: string, userId: string) => Promise<void>;
   clearError: () => void;
   clearNotice: () => void;
+  runNoticeUndo: () => Promise<void>;
   reset: () => void;
 }
 
@@ -229,6 +237,27 @@ type PersistedTreeState = Pick<
   TreeState,
   'currentUserId' | 'trees' | 'selectedTreeId' | 'treeDataTreeId' | 'people' | 'relationships'
 >;
+
+export type NoticeUndo = { run: () => Promise<void>; doneMessage: string };
+
+type AppliedUndo =
+  | { kind: 'remove-created'; actorUserId: string; person: PersonRecord }
+  | { kind: 'restore-removed'; treeId: string; personId: string };
+
+/** Undo for a submitted change: withdraw it while it waits for approval, or reverse an applied add or removal. */
+function undoForResult(result: ApprovalSubmissionResult, applied?: AppliedUndo): NoticeUndo | null {
+  if (result.status === 'queued' && result.requestId) {
+    const requestId = result.requestId;
+    return { run: () => withdrawApprovalRequest(requestId), doneMessage: I18N_KEYS.undo.withdrawn };
+  }
+  if (applied?.kind === 'remove-created') {
+    return { run: async () => { await deletePerson(applied.actorUserId, applied.person); }, doneMessage: I18N_KEYS.undo.undone };
+  }
+  if (applied?.kind === 'restore-removed') {
+    return { run: () => restoreRemovedPerson(applied.treeId, applied.personId), doneMessage: I18N_KEYS.undo.restored };
+  }
+  return null;
+}
 
 export const useTreeStore = create<TreeState>()(persist((set, get) => {
   const notificationSourceLoaded = new Set<string>();
@@ -365,6 +394,7 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
     mutating: false,
     error: null,
     notice: null,
+    noticeUndo: null,
 
     syncFamilyData: (userId) => {
       useSyncStatusStore.setState({ source: "connecting", sources: {}, pendingWrites: false });
@@ -642,7 +672,8 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
       set({ error: null });
       try {
         const result = await createPersonWithRelationships(ownerId, treeId, input, newPhotos, pendingRelationships, options);
-        set({ notice: result.message });
+        hapticSuccess();
+        set({ notice: result.message, noticeUndo: undoForResult(result, result.status === 'applied' && result.person ? { kind: 'remove-created', actorUserId: ownerId, person: result.person } : undefined) });
         return result.person ?? null;
       } catch (error) {
         set({ error: normaliseError(error) });
@@ -654,7 +685,8 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
       set({ error: null });
       try {
         const result = await updatePerson(ownerId, person, input);
-        set({ notice: result.message });
+        hapticSuccess();
+        set({ notice: result.message, noticeUndo: undoForResult(result) });
       } catch (error) {
         set({ error: normaliseError(error) });
         throw error;
@@ -665,7 +697,9 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
       set({ error: null });
       try {
         const result = await deletePerson(actorUserId, person);
-        set({ notice: result.message });
+        hapticSuccess();
+        const tree = get().trees.find((entry) => entry.id === person.treeId);
+        set({ notice: result.message, noticeUndo: undoForResult(result, result.status === 'applied' && tree?.ownerId === actorUserId ? { kind: 'restore-removed', treeId: person.treeId, personId: person.id } : undefined) });
       } catch (error) {
         set({ error: normaliseError(error) });
         throw error;
@@ -676,7 +710,8 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
       set({ error: null });
       try {
         const result = await createParentChildRelationship(ownerId, treeId, parentId, childId, parentChildKind);
-        set({ notice: result.message });
+        hapticSuccess();
+        set({ notice: result.message, noticeUndo: undoForResult(result) });
       } catch (error) {
         set({ error: normaliseError(error) });
         throw error;
@@ -687,7 +722,8 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
       set({ error: null });
       try {
         const result = await createSpouseRelationship(ownerId, treeId, personAId, personBId, relationshipStatus);
-        set({ notice: result.message });
+        hapticSuccess();
+        set({ notice: result.message, noticeUndo: undoForResult(result) });
       } catch (error) {
         set({ error: normaliseError(error) });
         throw error;
@@ -698,7 +734,8 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
       set({ error: null });
       try {
         const result = await updateRelationship(actorUserId, relationship, updates);
-        set({ notice: result.message });
+        hapticSuccess();
+        set({ notice: result.message, noticeUndo: undoForResult(result) });
       } catch (error) {
         set({ error: normaliseError(error) });
         throw error;
@@ -709,7 +746,8 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
       set({ error: null });
       try {
         const result = await deleteRelationship(actorUserId, relationshipId);
-        set({ notice: result.message });
+        hapticSuccess();
+        set({ notice: result.message, noticeUndo: undoForResult(result) });
       } catch (error) {
         set({ error: normaliseError(error) });
         throw error;
@@ -995,7 +1033,19 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
 
     clearError: () => set({ error: null }),
 
-    clearNotice: () => set({ notice: null }),
+    clearNotice: () => set({ notice: null, noticeUndo: null }),
+    runNoticeUndo: async () => {
+      const undo = get().noticeUndo;
+      if (!undo) return;
+      set({ noticeUndo: null, error: null });
+      try {
+        await undo.run();
+        hapticSuccess();
+        set({ notice: translate(undo.doneMessage) });
+      } catch (error) {
+        set({ error: normaliseError(error) });
+      }
+    },
 
     reset: () => {
       stopAllSubscriptions();

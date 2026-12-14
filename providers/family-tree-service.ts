@@ -513,3 +513,13 @@ export async function updateRelationship(
 export async function deleteRelationship(actorUserId: string, relationshipId: string): Promise<ApprovalSubmissionResult> {
   return submitDeleteRelationshipApproval(actorUserId, relationshipId);
 }
+
+/** Takes back the caller's own pending change. Rejected changes clean up their uploads. */
+export async function withdrawApprovalRequest(requestId: string) {
+  await httpsCallable<{ requestId: string }, { ok: boolean }>(functionsApi, 'withdrawApprovalRequestServer')({ requestId });
+}
+
+/** Owners only: brings back a removed person with the relationships saved with them. */
+export async function restoreRemovedPerson(treeId: string, personId: string) {
+  await httpsCallable<object, unknown>(functionsApi, 'restorePersonServer')({ treeId, personId, restoreLinks: true });
+}
