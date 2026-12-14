@@ -32,6 +32,9 @@ import { useDashboardPrompts } from './hooks/use-dashboard-prompts';
 import { useDashboardVisit } from './hooks/use-dashboard-visit';
 import { TreeProgressPanel } from './sections/tree-progress-panel';
 import { SetupChecklistCard, type SetupChecklistItem } from './sections/setup-checklist-card';
+import { FirstTreeGuideCard } from './sections/first-tree-guide-card';
+import { useFirstTreeGuideState } from './hooks/use-first-tree-guide';
+import { guideProgress, nextGuideStep } from '../../../../components/first-tree-guide';
 import type { NextStepInfo } from './sections/coming-up-card';
 
 const styles = GlobalStyles.treeDetail;
@@ -614,6 +617,15 @@ export function HomeDashboardView(props: SharedTabProps) {
     return primary ? { primary, items: items.filter((item) => item !== primary) } : null;
   }, [canEdit, currentAssignedPerson, isEmptyTree, isSetupMode, onOpenAddPerson, onOpenAddSelf, setupSteps, t]);
 
+  // New trees: walk the person through adding parents, then grandparents, one card at a time.
+  const guideState = useFirstTreeGuideState(dashboardVisitStorageId);
+  const guide = useMemo(() => {
+    if (!canEdit || !currentAssignedPerson || !guideState.ready || guideState.hidden || people.length > 40) return null;
+    const step = nextGuideStep(currentAssignedPerson.id, relationships, guideState.skipped);
+    if (!step) return null;
+    return { step, child: peopleById.get(step.childId) ?? null, ...guideProgress(currentAssignedPerson.id, relationships) };
+  }, [canEdit, currentAssignedPerson, guideState.hidden, guideState.ready, guideState.skipped, people.length, peopleById, relationships]);
+
   if (loadingTreeData) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.background }]}>
@@ -662,8 +674,18 @@ export function HomeDashboardView(props: SharedTabProps) {
               {sinceLastVisit.map(item => <Button key={item.id} onPress={item.onPress}>{item.label}</Button>)}
             </SectionCard> : null}
           </> : <ActivityIndicator accessibilityLabel={t(K.dashboard.loadingFamilyUpdates)} />}
-          nextStep={setupChecklist ? null : sideNextStep}
-          setupCard={setupChecklist ? <SetupChecklistCard primary={setupChecklist.primary} items={setupChecklist.items} /> : undefined}
+          nextStep={setupChecklist || guide ? null : sideNextStep}
+          setupCard={guide ? (
+            <FirstTreeGuideCard
+              step={guide.step}
+              child={guide.child}
+              filled={guide.filled}
+              total={guide.total}
+              onAdd={() => { if (guide.child) onOpenAddPersonForRelationship('parent-of', guide.child); }}
+              onSkip={() => guideState.skip(guide.step.key)}
+              onNotNow={guideState.hide}
+            />
+          ) : setupChecklist ? <SetupChecklistCard primary={setupChecklist.primary} items={setupChecklist.items} /> : undefined}
         /> : null}
 
       {dashboardTab === 'overview' && !setupChecklist ? <Button icon={showTreeProgress ? 'chevron-up' : 'chevron-down'} onPress={() => setShowTreeProgress(value => !value)} style={{ alignSelf: 'flex-start', marginVertical: 12 }}>{t(K.dashboard.helpOurFamilyTreeGrow)}</Button> : null}

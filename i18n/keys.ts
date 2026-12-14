@@ -1611,6 +1611,22 @@ export const I18N_KEYS = {
     kwProfile: 'quickSearch.kwProfile',
     kwMembers: 'quickSearch.kwMembers',
   },
+  firstTree: {
+    eyebrow: 'firstTree.eyebrow',
+    progress: 'firstTree.progress',
+    firstParentTitle: 'firstTree.firstParentTitle',
+    secondParentTitle: 'firstTree.secondParentTitle',
+    parentBody: 'firstTree.parentBody',
+    grandparentTitle: 'firstTree.grandparentTitle',
+    otherGrandparentTitle: 'firstTree.otherGrandparentTitle',
+    grandparentBody: 'firstTree.grandparentBody',
+    addParent: 'firstTree.addParent',
+    addParentOf: 'firstTree.addParentOf',
+    skip: 'firstTree.skip',
+    notNow: 'firstTree.notNow',
+    done: 'firstTree.done',
+    stepLabel: 'firstTree.stepLabel',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -3143,6 +3159,20 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.quickSearch.kwSettings]: "tree settings members access invite",
   [I18N_KEYS.quickSearch.kwProfile]: "my profile account language theme",
   [I18N_KEYS.quickSearch.kwMembers]: "people family list",
+  [I18N_KEYS.firstTree.eyebrow]: "Build your tree",
+  [I18N_KEYS.firstTree.progress]: "{filled} of {total} parents and grandparents added",
+  [I18N_KEYS.firstTree.firstParentTitle]: "Who is one of your parents?",
+  [I18N_KEYS.firstTree.secondParentTitle]: "Who is your other parent?",
+  [I18N_KEYS.firstTree.parentBody]: "Start with the people closest to you. A name is enough for now; you can add dates and photos later.",
+  [I18N_KEYS.firstTree.grandparentTitle]: "Who are {name}'s parents?",
+  [I18N_KEYS.firstTree.otherGrandparentTitle]: "Who is {name}'s other parent?",
+  [I18N_KEYS.firstTree.grandparentBody]: "These are your grandparents on {name}'s side. Even a first name or a nickname helps the family fill in the rest.",
+  [I18N_KEYS.firstTree.addParent]: "Add a parent",
+  [I18N_KEYS.firstTree.addParentOf]: "Add {name}'s parent",
+  [I18N_KEYS.firstTree.skip]: "Skip this one",
+  [I18N_KEYS.firstTree.notNow]: "Not now",
+  [I18N_KEYS.firstTree.done]: "Your parents and grandparents are in. Keep going from the tree.",
+  [I18N_KEYS.firstTree.stepLabel]: "Step {step} of {total}",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;
