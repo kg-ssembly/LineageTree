@@ -1,3 +1,4 @@
+import { normaliseTaggedIds } from '../components/memories';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import type { ApprovalRequest, ApprovalRequestPayload } from '../components/dto/approval';
 import type { MergeApproval, MergeConflictChoice, MergeHistoryRecord, MergePreview, MergeRequestRecord, MergeRequestSnapshot } from '../components/dto/merge';
@@ -209,6 +210,7 @@ export function mapPhoto(photo: any, index: number): PersonPhoto {
     displayPath: photo?.displayPath ?? '',
     description: photo?.description ?? '',
     linkedLifeEventId: photo?.linkedLifeEventId ?? '',
+    ...(Array.isArray(photo?.taggedPersonIds) && photo.taggedPersonIds.length ? { taggedPersonIds: normaliseTaggedIds(photo.taggedPersonIds) } : {}),
     createdAt: photo?.createdAt ?? nowIso(),
   };
 }

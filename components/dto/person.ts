@@ -24,6 +24,8 @@ export interface PersonPhoto {
   displayPath?: string;
   description?: string;
   linkedLifeEventId?: string;
+  /** Other people in this photo. It also shows on their profiles. */
+  taggedPersonIds?: string[];
   createdAt: string;
 }
 

@@ -23,6 +23,11 @@ import { useI18n } from '../../../../hooks/use-i18n';
 import { translate } from '../../../../i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import type { SharedTabProps } from '../shared';
+import { useMemoryReactions } from '../../../../stores/memory-reaction-store';
+import { MEMORY_NOTICE_WINDOW_MS, reactionNotifications } from '../../../../components/memories';
+import { formatPersonName } from '../../../../components/person-formatting';
+import { expandTreeGraph } from '../../../../providers/tree-graph-service';
+import { useTreeStore } from '../../../../stores/tree-store';
 
 const dialogChrome = GlobalStyles.dialogChrome;
 const styles = GlobalStyles.treeDetail;
@@ -31,7 +36,7 @@ const EMBEDDED_ATTENTION_LIMIT = 6;
 const EMBEDDED_COMPLETED_LIMIT = 4;
 type NotificationFilterKey = 'attention' | 'done';
 
-type NotificationFeedKind = 'merge-invite' | 'tree-access-request' | 'tree-access-response' | 'approval' | 'merge-request' | 'merge-history' | 'membership';
+type NotificationFeedKind = 'merge-invite' | 'tree-access-request' | 'tree-access-response' | 'approval' | 'merge-request' | 'merge-history' | 'membership' | 'memory';
 
 type NotificationFeedItem = {
   id: string;
@@ -51,6 +56,7 @@ type NotificationFeedItem = {
   actioned?: boolean;
   actorLabel?: string;
   canReview?: boolean;
+  personId?: string;
 };
 
 function formatCompactTimestamp(value: string) {
@@ -96,6 +102,7 @@ function formatNotificationGroup(value: string) {
 }
 
 function getNotificationIcon(item: NotificationFeedItem) {
+  if (item.kind === 'memory') return 'heart-outline';
   if (item.kind === 'approval') return 'clipboard-check-outline';
   if (item.kind === 'merge-request' || item.kind === 'merge-history' || item.kind === 'merge-invite') return 'source-branch';
   if (item.kind === 'tree-access-request' || item.kind === 'tree-access-response' || item.kind === 'membership') return 'account-key-outline';
@@ -103,6 +110,9 @@ function getNotificationIcon(item: NotificationFeedItem) {
 }
 
 function getItemCategoryLabel(item: NotificationFeedItem, t: ReturnType<typeof useI18n>['t']) {
+  if (item.kind === 'memory') {
+    return t(K.memoryReact.notifTitle);
+  }
   if (item.kind === 'approval') {
     return t(K.notifications.approval);
   }
@@ -141,6 +151,8 @@ export function NotificationsView({
   embedded = false,
   scrollable = !embedded,
   navigation,
+  people,
+  openPersonProfile,
 }: SharedTabProps & { embedded?: boolean; scrollable?: boolean; navigation: { navigate: (name: keyof MainTabParamList) => void } }) {
   const mutating = useOperationStore((state) => isOperationPending(state.pending, ACTIVITY_OPERATIONS));
   const historyPages = useActivityPaginationStore((state) => state.pages);
@@ -154,6 +166,7 @@ export function NotificationsView({
   const [currentPage, setCurrentPage] = useState(1);
   const [embeddedFilter, setEmbeddedFilter] = useState<'attention' | 'done'>('attention');
 
+  const memoryReactions = useMemoryReactions(selectedTree.id);
   const activityStateByKey = useMemo(
     () => new Map(notificationActivityStates.map((state) => [`${state.sourceKind}:${state.sourceId}`, state])),
     [notificationActivityStates],
@@ -253,14 +266,37 @@ export function NotificationsView({
         actioned: Boolean(activityStateByKey.get(`membership:${tree.id}-${entry.id}`)?.actionedAt),
       }));
 
+    const peopleById = new Map(people.map((person) => [person.id, person]));
+    const memoryNotifications = reactionNotifications(memoryReactions, userId, new Date(Date.now() - MEMORY_NOTICE_WINDOW_MS).toISOString())
+      .filter((reaction) => !activityStateByKey.get(`memory:${reaction.id}`)?.deletedAt)
+      .map<NotificationFeedItem>((reaction) => {
+        const name = peopleById.get(reaction.personId) ? formatPersonName(peopleById.get(reaction.personId)!) : reaction.personLabel || t(K.memoryReact.someone);
+        return {
+          id: `memory-${reaction.id}`,
+          kind: 'memory',
+          title: t(K.memoryReact.notifTitle),
+          message: reaction.kind === 'heart'
+            ? t(K.memoryReact.notifHeart, { actor: reaction.userLabel, name })
+            : t(K.memoryReact.notifComment, { actor: reaction.userLabel, name, text: reaction.text }),
+          createdAt: reaction.createdAt,
+          treeName: selectedTree.name,
+          sourceKind: 'memory',
+          sourceId: reaction.id,
+          personId: reaction.personId,
+          actorLabel: reaction.userLabel,
+          actioned: Boolean(activityStateByKey.get(`memory:${reaction.id}`)?.actionedAt),
+        };
+      });
+
     return [
+      ...memoryNotifications,
       ...directNotifications,
       ...approvalNotifications,
       ...mergeRequestNotifications,
       ...mergeHistoryNotifications,
       ...membershipNotifications,
     ].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
-  }, [activityStateByKey, approvalRequests, mergeHistory, mergeRequests, notifications, selectedTree, t, trees, userId]);
+  }, [activityStateByKey, approvalRequests, memoryReactions, mergeHistory, mergeRequests, notifications, people, selectedTree, t, trees, userId]);
 
   const feedMetrics = useMemo(() => {
     const unseenDirectIds: string[] = [];
@@ -364,6 +400,18 @@ export function NotificationsView({
   };
 
   const handleOpenTarget = async (item: NotificationFeedItem) => {
+    if (item.kind === 'memory') {
+      if (item.sourceId) await onMarkNotificationActivityActioned('memory', item.sourceId);
+      setSelectedNotification(null);
+      // The person may be outside the branch on screen; load their branch first.
+      let person = people.find((entry) => entry.id === item.personId);
+      if (!person && item.personId) {
+        await expandTreeGraph(selectedTree.id, item.personId).catch(() => undefined);
+        person = useTreeStore.getState().people.find((entry) => entry.id === item.personId);
+      }
+      if (person) openPersonProfile(person);
+      return;
+    }
     if (!onOpenTreeSettingsTarget) {
       return;
     }
@@ -688,7 +736,7 @@ export function NotificationsView({
                           style={{ margin: 0 }}
                         />
                         <View style={[styles.collaboratorChipRow, { justifyContent: 'flex-end' }]}>
-                          {item.notificationId && !item.opened && !item.seen ? <Chip compact>{t(K.notifications.new)}</Chip> : null}
+                          {(item.notificationId && !item.opened && !item.seen) || (item.kind === 'memory' && !item.actioned) ? <Chip compact>{t(K.notifications.new)}</Chip> : null}
 
 
                         {item.status ? <Chip compact>{t(({ pending: 'Awaiting response', applied: 'Saved to the tree', approved: 'Approved', rejected: 'Declined', 'changes-requested': 'Changes requested', accepted: 'Accepted', undone: 'Reversed' } as Record<string, string>)[item.status] ?? item.status)}</Chip> : null}
@@ -698,9 +746,9 @@ export function NotificationsView({
                   </Pressable>
 
                   <View style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-                    {(item.kind === 'approval' || item.kind === 'merge-request' || item.kind === 'merge-history') ? (
+                    {(item.kind === 'approval' || item.kind === 'merge-request' || item.kind === 'merge-history' || item.kind === 'memory') ? (
                       <Button compact mode="contained" onPress={() => { void handleOpenTarget(item); }} disabled={mutating} style={BUTTON_CHROME} buttonColor={theme.colors.primary} textColor={theme.colors.onPrimary} contentStyle={BUTTON_CONTENT_CHROME}>
-                        {item.kind === 'approval' ? t(needsNotificationAction(item) ? 'Review change' : 'View change') : t(needsNotificationAction(item) ? 'Review connection' : 'View details')}
+                        {item.kind === 'memory' ? t(K.memoryReact.viewMemory) : item.kind === 'approval' ? t(needsNotificationAction(item) ? 'Review change' : 'View change') : t(needsNotificationAction(item) ? 'Review connection' : 'View details')}
                       </Button>
                     ) : null}
                     {item.kind === 'merge-invite' && item.notificationId && item.status === 'pending' ? (
@@ -837,9 +885,9 @@ export function NotificationsView({
                 {t(K.notifications.declineAccess)}
               </Button>
             ) : null}
-            {selectedNotification && (selectedNotification.kind === 'approval' || selectedNotification.kind === 'merge-request' || selectedNotification.kind === 'merge-history') ? (
+            {selectedNotification && (selectedNotification.kind === 'approval' || selectedNotification.kind === 'merge-request' || selectedNotification.kind === 'merge-history' || selectedNotification.kind === 'memory') ? (
               <Button mode="contained" onPress={() => { void handleOpenTarget(selectedNotification); }} disabled={mutating} style={BUTTON_CHROME} buttonColor={theme.colors.primary} textColor={theme.colors.onPrimary} contentStyle={BUTTON_CONTENT_CHROME}>
-                {selectedNotification.kind === 'approval' ? t(K.notifications.openApproval) : t(K.notifications.openMerge)}
+                {selectedNotification.kind === 'memory' ? t(K.memoryReact.viewMemory) : selectedNotification.kind === 'approval' ? t(K.notifications.openApproval) : t(K.notifications.openMerge)}
               </Button>
             ) : null}
             {selectedNotification && canOpenApprovedTree(selectedNotification) ? (

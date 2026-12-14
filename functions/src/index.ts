@@ -8,6 +8,7 @@ import { createTreeRecord, createSurnameTree } from './services/tree-creation-fu
 import { manageCollaborator } from './services/collaborator-function';
 import { requestTreeAccess, respondToAccess } from './services/tree-access-function';
 import { archivePerson, restoreDeletedPerson } from './services/person-recovery-function';
+import { reactToMemory } from './services/memory-reaction-function';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
@@ -579,6 +580,11 @@ export const withdrawApprovalRequestServer = callable(
     return approvalDecisionFunction.withdraw(request.auth!.uid, requestId);
   },
 );
+
+export const reactToMemoryServer = callable({ region: 'us-central1' }, async (request) => {
+  assertAuthenticated(request.auth?.uid);
+  return reactToMemory(db, request.auth!.uid, request.data);
+});
 
 export const processExpiredApprovalRequestsServer = callable(
   {

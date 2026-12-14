@@ -145,6 +145,7 @@ export class AccountLifecycleFunction {
     await deleteQuery(this.db, this.db.collection('notifications').where('userId', '==', userId));
     await deleteQuery(this.db, this.db.collection('notifications').where('requestedByUserId', '==', userId));
     await deleteQuery(this.db, this.db.collection('notificationActivity').where('userId', '==', userId));
+    await deleteQuery(this.db, this.db.collection('memoryReactions').where('userId', '==', userId));
     await deleteQuery(this.db, this.db.collection('emailDeliveries').where('accountUserId', '==', userId));
     await this.db.collection('emailDeliveries').doc(`welcome-${userId}`).delete();
     await this.db.collection('users').doc(userId).delete();

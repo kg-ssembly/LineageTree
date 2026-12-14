@@ -988,7 +988,7 @@ export default function TreeDetailScreen({ navigation, route }: Props) {
     if (!user?.id) return;
     await markNotificationOpened(user.id, notificationId);
   }, [markNotificationOpened, user?.id]);
-  const onMarkNotificationActivityActioned = useCallback(async (sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership', sourceId: string) => {
+  const onMarkNotificationActivityActioned = useCallback(async (sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership' | 'memory', sourceId: string) => {
     if (!user?.id) return;
     await markNotificationActivityActioned(user.id, sourceKind, sourceId);
   }, [markNotificationActivityActioned, user?.id]);
@@ -996,13 +996,13 @@ export default function TreeDetailScreen({ navigation, route }: Props) {
     if (!user?.id) return;
     await deleteNotification(user.id, notificationId);
   }, [deleteNotification, user?.id]);
-  const onDeleteNotificationActivity = useCallback(async (sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership', sourceId: string) => {
+  const onDeleteNotificationActivity = useCallback(async (sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership' | 'memory', sourceId: string) => {
     if (!user?.id) return;
     await deleteNotificationActivity(user.id, sourceKind, sourceId);
   }, [deleteNotificationActivity, user?.id]);
   const onDeleteAllNotifications = useCallback(async (
     notificationIds: string[],
-    activityTargets: Array<{ sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership'; sourceId: string }>,
+    activityTargets: Array<{ sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership' | 'memory'; sourceId: string }>,
   ) => {
     if (!user?.id) return;
     await deleteAllNotifications(user.id, notificationIds, activityTargets);

@@ -1,3 +1,4 @@
+import { normaliseTaggedIds } from '../../../components/memories';
 import { getStorage } from 'firebase-admin/storage';
 import type { DocumentData, DocumentReference, Firestore } from 'firebase-admin/firestore';
 import type { ApprovalRequest } from '../../../components/dto/approval';
@@ -106,6 +107,7 @@ export function mapPhoto(photo: any, index: number): PersonPhoto {
     displayPath: photo?.displayPath ?? '',
     description: photo?.description ?? '',
     linkedLifeEventId: photo?.linkedLifeEventId ?? '',
+    ...(Array.isArray(photo?.taggedPersonIds) && photo.taggedPersonIds.length ? { taggedPersonIds: normaliseTaggedIds(photo.taggedPersonIds) } : {}),
     createdAt: photo?.createdAt ?? nowIso(),
   };
 }

@@ -1,3 +1,4 @@
+import { normaliseTaggedIds } from '../components/memories';
 import type { MergePreview, MergeRequestRecord } from '../components/dto/merge';
 import type { PersonLifeEvent, PersonPhoto } from '../components/dto/person';
 import type { RelationshipRecord } from '../components/dto/relationship';
@@ -20,6 +21,7 @@ function mapPhoto(photo: any, index: number): PersonPhoto {
     displayPath: photo?.displayPath ?? '',
     description: photo?.description ?? '',
     linkedLifeEventId: photo?.linkedLifeEventId ?? '',
+    ...(Array.isArray(photo?.taggedPersonIds) && photo.taggedPersonIds.length ? { taggedPersonIds: normaliseTaggedIds(photo.taggedPersonIds) } : {}),
     createdAt: photo?.createdAt ?? nowIso(),
   };
 }

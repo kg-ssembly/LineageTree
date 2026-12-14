@@ -7,13 +7,14 @@ import { MAX_VOICE_NOTE_MS, MAX_VOICE_NOTES_PER_PERSON } from '../../../../compo
 import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import { uploadVoiceNote } from '../../../../providers';
+import { MemoryReactions } from '../../../../components/memory-reactions';
 
 export function formatVoiceNoteDuration(ms: number) {
   const totalSeconds = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
 }
 
-function VoiceNoteRow({ note, canEdit, busy, onDelete }: { note: PersonVoiceNote; canEdit: boolean; busy: boolean; onDelete: () => void }) {
+function VoiceNoteRow({ note, personId, canEdit, busy, onDelete }: { note: PersonVoiceNote; personId: string; canEdit: boolean; busy: boolean; onDelete: () => void }) {
   const { t } = useI18n();
   const theme = useTheme();
   const player = useAudioPlayer(note.url);
@@ -29,7 +30,8 @@ function VoiceNoteRow({ note, canEdit, busy, onDelete }: { note: PersonVoiceNote
   };
   const position = status.playing || status.currentTime > 0 ? `${formatVoiceNoteDuration(status.currentTime * 1000)} / ` : '';
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
+    <View style={{ paddingVertical: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <IconButton
         icon={status.playing ? 'pause-circle' : 'play-circle'}
         size={32}
@@ -47,12 +49,21 @@ function VoiceNoteRow({ note, canEdit, busy, onDelete }: { note: PersonVoiceNote
         <IconButton icon="delete-outline" disabled={busy} onPress={onDelete} accessibilityLabel={t(K.voiceNotes.deleteNamed, { title })} />
       ) : null}
     </View>
+    <View style={{ paddingLeft: 52 }}>
+      <MemoryReactions personId={personId} memoryKind="voice" memoryId={note.id} />
+    </View>
+    </View>
   );
 }
 
 /** Voice-note memories: record (up to 3 minutes), name and save; everyone in the tree can play them. */
-export function VoiceNotesPanel({ person, canEdit, userId, userLabel, onSave }: {
+export function VoiceNotesPanel({ person, canEdit, userId, userLabel, onSave, defaultTitle = '', recorderOnly = false, onSaved }: {
   person: PersonRecord;
+  /** Prefills the recording's name, e.g. with the story prompt being answered. */
+  defaultTitle?: string;
+  /** Only the recorder, without the list of saved voice memories. */
+  recorderOnly?: boolean;
+  onSaved?: () => void;
   canEdit: boolean;
   userId?: string;
   userLabel?: string;
@@ -64,7 +75,7 @@ export function VoiceNotesPanel({ person, canEdit, userId, userLabel, onSave }: 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 250);
   const [draft, setDraft] = useState<{ uri: string; durationMs: number } | null>(null);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(defaultTitle);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const stopping = useRef(false);
@@ -116,7 +127,8 @@ export function VoiceNotesPanel({ person, canEdit, userId, userLabel, onSave }: 
       const note = await uploadVoiceNote(userId, person.treeId, person.id, { ...draft, title, recordedByLabel: userLabel });
       await onSave([...notes, note]);
       setDraft(null);
-      setTitle('');
+      setTitle(defaultTitle);
+      onSaved?.();
     } catch (cause) {
       setError(cause instanceof Error && cause.message ? cause.message : t(K.voiceNotes.saveFailed));
     } finally {
@@ -140,7 +152,8 @@ export function VoiceNotesPanel({ person, canEdit, userId, userLabel, onSave }: 
   };
 
   return (
-    <View style={{ marginTop: 16, gap: 6, padding: 14, borderRadius: 16, backgroundColor: theme.colors.surfaceVariant }}>
+    <View style={recorderOnly ? { gap: 6 } : { marginTop: 16, gap: 6, padding: 14, borderRadius: 16, backgroundColor: theme.colors.surfaceVariant }}>
+      {recorderOnly ? null : <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Icon source="microphone-outline" size={20} color={theme.colors.primary} />
         <Text variant="titleSmall" accessibilityRole="header">{t(K.voiceNotes.title)}</Text>
@@ -149,8 +162,9 @@ export function VoiceNotesPanel({ person, canEdit, userId, userLabel, onSave }: 
         {notes.length ? t(K.voiceNotes.summary) : t(editable ? K.voiceNotes.emptyEditable : K.voiceNotes.empty)}
       </Text>
       {notes.map((note) => (
-        <VoiceNoteRow key={note.id} note={note} canEdit={editable} busy={busy} onDelete={() => { void remove(note); }} />
+        <VoiceNoteRow key={note.id} note={note} personId={person.id} canEdit={editable} busy={busy} onDelete={() => { void remove(note); }} />
       ))}
+      </>}
       {editable ? (
         <View style={{ gap: 8, marginTop: 4 }}>
           {recorderState.isRecording ? (

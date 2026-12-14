@@ -1,3 +1,5 @@
+import { useMemoryReactions } from '../../../stores/memory-reaction-store';
+import { MEMORY_NOTICE_WINDOW_MS, reactionNotifications } from '../../../components/memories';
 import type { TreePersonActions } from '../../../components/tree-exploration';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
@@ -262,6 +264,11 @@ export function useMainScreenController({ navigation }: Props) {
     [peopleById, selectedTree, user?.id],
   );
 
+  const memoryReactions = useMemoryReactions(selectedTree?.id);
+  const memoryNotices = useMemo(() => {
+    const handled = new Set(notificationActivityStates.filter((state) => state.sourceKind === 'memory' && (state.actionedAt || state.deletedAt)).map((state) => state.sourceId));
+    return reactionNotifications(memoryReactions, user?.id, new Date(Date.now() - MEMORY_NOTICE_WINDOW_MS).toISOString()).filter((reaction) => !handled.has(reaction.id)).length;
+  }, [memoryReactions, notificationActivityStates, user?.id]);
   const notificationBadgeCount = useMemo(() => {
     return getActivityNotificationCount({
       approvalRequests,
@@ -271,8 +278,9 @@ export function useMainScreenController({ navigation }: Props) {
       notificationActivityStates,
       trees,
       userId: user?.id,
+      memoryNotices,
     });
-  }, [approvalRequests, mergeHistory, mergeRequests, notificationActivityStates, notifications, trees, user?.id]);
+  }, [approvalRequests, memoryNotices, mergeHistory, mergeRequests, notificationActivityStates, notifications, trees, user?.id]);
 
   const availableSelfLinkPeople = useMemo(
     () => people
@@ -1155,7 +1163,7 @@ export function useMainScreenController({ navigation }: Props) {
     await markNotificationOpened(user.id, notificationId);
   }, [markNotificationOpened, user?.id]);
 
-  const onMarkNotificationActivityActioned = useCallback(async (sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership', sourceId: string) => {
+  const onMarkNotificationActivityActioned = useCallback(async (sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership' | 'memory', sourceId: string) => {
     if (!user?.id) {
       return;
     }
@@ -1171,7 +1179,7 @@ export function useMainScreenController({ navigation }: Props) {
     await deleteNotification(user.id, notificationId);
   }, [deleteNotification, user?.id]);
 
-  const onDeleteNotificationActivity = useCallback(async (sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership', sourceId: string) => {
+  const onDeleteNotificationActivity = useCallback(async (sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership' | 'memory', sourceId: string) => {
     if (!user?.id) {
       return;
     }
@@ -1181,7 +1189,7 @@ export function useMainScreenController({ navigation }: Props) {
 
   const onDeleteAllNotifications = useCallback(async (
     notificationIds: string[],
-    activityTargets: Array<{ sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership'; sourceId: string }>,
+    activityTargets: Array<{ sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership' | 'memory'; sourceId: string }>,
   ) => {
     if (!user?.id) {
       return;

@@ -22,7 +22,7 @@ export interface AppNotification {
 export interface NotificationActivityState {
   id: string;
   userId: string;
-  sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership';
+  sourceKind: 'approval' | 'merge-request' | 'merge-history' | 'membership' | 'memory';
   sourceId: string;
   actionedAt?: string;
   deletedAt?: string;

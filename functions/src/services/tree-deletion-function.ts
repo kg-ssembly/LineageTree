@@ -43,6 +43,13 @@ export class TreeDeletionFunction {
       ]),
     ];
     await deleteStoragePhotos([...peopleToDelete.flatMap((person) => person.photos), ...retainedPhotos]);
+    // Hearts and comments belong to the tree's memories and go with it.
+    const reactions = await this.db.collection('memoryReactions').where('treeId', '==', tree.id).get();
+    for (let index = 0; index < reactions.docs.length; index += 400) {
+      const batch = this.db.batch();
+      reactions.docs.slice(index, index + 400).forEach((entry) => batch.delete(entry.ref));
+      await batch.commit();
+    }
 
     await Promise.all(
       people

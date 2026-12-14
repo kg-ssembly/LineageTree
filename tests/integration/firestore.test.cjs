@@ -155,3 +155,48 @@ test('notification activity: own missing record can be checked, others stay priv
   await assertFails(getDoc(doc(editor, 'notificationActivity/viewer-approval-r1')));
   await assertFails(setDoc(doc(editor, 'notificationActivity/viewer-approval-r2'), { userId: 'viewer', sourceKind: 'approval', sourceId: 'r2' }));
 });
+
+test('memory reactions: family members heart and comment through the function; nobody writes directly', async () => {
+  const { reactToMemory } = require('../../functions/lib/functions/src/services/memory-reaction-function');
+  await admin.doc('persons/memory-owner').set({ treeId: 'test', ownerId: 'owner', treeMembershipIds: ['test'], firstName: 'Gogo', lastName: 'Family', lifeEvents: [], updatedAt: 'x',
+    photos: [{ id: 'p1', url: 'https://example.test/p1.jpg', path: 'treePhotos/test/memory-owner/owner-p1.jpg', createdAt: '2020-01-01' }],
+    voiceNotes: [{ id: 'v1', url: 'https://example.test/v1.m4a', path: 'treeAudio/test/memory-owner/owner-v1.m4a', title: 'Song', durationMs: 4000, recordedByUserId: 'owner', createdAt: '2020-01-02' }] });
+  const target = { treeId: 'test', personId: 'memory-owner', memoryKind: 'photo', memoryId: 'p1' };
+  // A viewer is family too: reacting changes no family record.
+  const heart = await reactToMemory(admin, 'viewer', { ...target, action: 'heart' });
+  await reactToMemory(admin, 'viewer', { ...target, action: 'heart' });
+  const comment = await reactToMemory(admin, 'editor', { ...target, action: 'comment', text: '  What a day!  ', operationId: 'op-1' });
+  await reactToMemory(admin, 'editor', { ...target, action: 'comment', text: 'What a day!', operationId: 'op-1' });
+  await reactToMemory(admin, 'viewer', { ...target, memoryKind: 'voice', memoryId: 'v1', action: 'heart' });
+  const all = await admin.collection('memoryReactions').where('treeId', '==', 'test').get();
+  assert.equal(all.docs.filter((entry) => entry.data().kind === 'heart').length, 2);
+  assert.equal(all.docs.filter((entry) => entry.data().kind === 'comment').length, 1);
+  assert.equal((await admin.doc(`memoryReactions/${comment.reactionId}`).get()).data().text, 'What a day!');
+
+  await assert.rejects(reactToMemory(admin, 'outsider', { ...target, action: 'heart' }), /cannot react/);
+  await assert.rejects(reactToMemory(admin, 'viewer', { ...target, memoryId: 'missing', action: 'heart' }), /no longer here/);
+  await assert.rejects(reactToMemory(admin, 'viewer', { ...target, action: 'comment', text: '   ', operationId: 'op-2' }), /Write a comment/);
+  await assert.rejects(reactToMemory(admin, 'viewer', { ...target, action: 'delete-comment', reactionId: comment.reactionId }), /Only the writer/);
+
+  const viewer = env.authenticatedContext('viewer').firestore();
+  const outsider = env.authenticatedContext('outsider').firestore();
+  await assertSucceeds(getDocs(query(collection(viewer, 'memoryReactions'), where('treeId', '==', 'test'), orderBy('createdAt', 'desc'), limit(50))));
+  await assertFails(getDoc(doc(outsider, `memoryReactions/${heart.reactionId}`)));
+  await assertFails(setDoc(doc(viewer, 'memoryReactions/forged'), { treeId: 'test', userId: 'viewer', kind: 'heart', personId: 'memory-owner', memoryKind: 'photo', memoryId: 'p1', text: '', userLabel: '', createdAt: 'now' }));
+  await assertFails(updateDoc(doc(viewer, `memoryReactions/${comment.reactionId}`), { text: 'edited' }));
+
+  await reactToMemory(admin, 'viewer', { ...target, action: 'unheart' });
+  await reactToMemory(admin, 'owner', { ...target, action: 'delete-comment', reactionId: comment.reactionId });
+  const left = await admin.collection('memoryReactions').where('personId', '==', 'memory-owner').get();
+  assert.deepEqual(left.docs.map((entry) => `${entry.data().memoryKind}:${entry.data().kind}`), ['voice:heart']);
+});
+
+test('photo tags survive the server mapping and are cleaned', async () => {
+  const { mapPersonData } = require('../../functions/lib/functions/src/shared/admin-family-tree-utils');
+  const person = mapPersonData('tagged', { treeId: 'test', firstName: 'A', lastName: 'B', lifeEvents: [], photos: [
+    { id: 'p', url: 'u', path: 'p', createdAt: 'c', taggedPersonIds: ['mum', 'mum', 'tagged', '../bad', 7, 'dad'] },
+    { id: 'q', url: 'u', path: 'q', createdAt: 'c' },
+  ] });
+  assert.deepEqual(person.photos[0].taggedPersonIds, ['mum', 'tagged', 'dad']);
+  assert.equal('taggedPersonIds' in person.photos[1], false);
+});

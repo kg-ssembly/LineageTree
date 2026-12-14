@@ -8,6 +8,11 @@ import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import { getFamilyMemberCardStyle } from '../../profile-shared/profile-card-shared';
 import { VoiceNotesPanel } from './voice-notes-panel';
+import { useTreeStore } from '../../../../stores/tree-store';
+import { reelItems, taggedPhotosFor } from '../../../../components/memories';
+import { formatPersonName } from '../../../../components/person-formatting';
+import { MemoryViewerModal } from '../dialogs/photo-viewer-modal';
+import { FamilyReelModal } from '../dialogs/family-reel-modal';
 
 const styles = GlobalStyles.personProfile;
 const dialogChrome = GlobalStyles.dialogChrome;
@@ -118,6 +123,11 @@ export function PersonMemoriesSection({
   const theme = useTheme();
   const { t } = useI18n();
   const [photoDrafts, setPhotoDrafts] = useState<Record<string, { description: string; linkedLifeEventId: string }>>({});
+  const people = useTreeStore((state) => state.people);
+  const taggedPhotos = useMemo(() => taggedPhotosFor(person.id, people), [person.id, people]);
+  const reelCount = useMemo(() => reelItems(person, people).length, [person, people]);
+  const [taggedViewerIndex, setTaggedViewerIndex] = useState<number | null>(null);
+  const [reelOpen, setReelOpen] = useState(false);
   const previousMemory = useRef({ id: person.id, photos: person.photos.length, events: person.lifeEvents.length, notes: person.notes });
   const [savedMoment, setSavedMoment] = useState(false);
   useEffect(() => {
@@ -172,7 +182,11 @@ export function PersonMemoriesSection({
           onPress={onOpenHelperDialog}
           accessibilityLabel={t(K.memories.aboutMemoriesAndGallery)}
         />
+        {reelCount > 0 ? (
+          <Button mode="contained-tonal" icon="play-circle-outline" compact onPress={() => setReelOpen(true)} style={{ marginLeft: 'auto' }}>{t(K.memoryReact.playReel)}</Button>
+        ) : null}
       </View>
+      <FamilyReelModal person={person} people={people} visible={reelOpen} onClose={() => setReelOpen(false)} />
 
       <TabStripCard nested>
         <HorizontalTabStrip
@@ -267,6 +281,20 @@ export function PersonMemoriesSection({
               </Text>
             </View>
           )}
+          {taggedPhotos.length ? (
+            <View style={{ gap: 8, marginTop: 16 }}>
+              <Text variant="titleSmall">{t(K.memoryReact.photosOfPerson, { name: person.firstName })}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {taggedPhotos.map(({ owner, photo }, index) => (
+                  <Pressable key={`${owner.id}:${photo.id}`} accessibilityRole="button" accessibilityLabel={`${t(K.memoryReact.fromProfile, { name: formatPersonName(owner) })}: ${photo.description || t(K.memories.photos)}`} onPress={() => setTaggedViewerIndex(index)} style={{ width: 132, gap: 4 }}>
+                    <CachedImage uri={photo.url} style={{ width: 132, height: 110, borderRadius: 12 }} priority="low" recyclingKey={photo.id} />
+                    <Text variant="bodySmall" numberOfLines={1} style={{ color: theme.colors.onSurfaceVariant }}>{formatPersonName(owner)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <MemoryViewerModal items={taggedPhotos} viewerIndex={taggedViewerIndex} setViewerIndex={setTaggedViewerIndex} contextPersonId={person.id} />
+            </View>
+          ) : null}
         </View>
       ) : null}
 

@@ -147,6 +147,12 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
     }
 
+    // Hearts and comments on photos and voice memories. Written only by reactToMemoryServer.
+    match /memoryReactions/{reactionId} {
+      allow read: if isTreeMemberById(resource.data.treeId);
+      allow write: if false;
+    }
+
     match /approvalRequests/{requestId} {
       allow read: if isTreeMemberById(resource.data.treeId);
       allow write: if false;

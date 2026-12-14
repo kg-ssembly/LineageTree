@@ -1,13 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Avatar, Text, useTheme } from 'react-native-paper';
+import { Avatar, Button, Dialog, Portal, Text, useTheme } from 'react-native-paper';
 import { CachedImage } from '../../../../components';
 import { formatPersonName } from '../../../../components/person-formatting';
 import { getDisplayPersonPhoto, type PersonRecord } from '../../../../components/dto/person';
 import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import type { SharedTabProps } from '../shared';
-import { PersonPhotoViewerModal } from '../../person-profile/dialogs/photo-viewer-modal';
+import { MemoryViewerModal } from '../../person-profile/dialogs/photo-viewer-modal';
+import { VoiceNotesPanel } from '../../person-profile/sections/voice-notes-panel';
+import { buildPersonMutationPayload } from '../../person-profile/person-profile-model';
+import { nextPromptIndex } from '../../../../components/memories';
+import { useTreeStore } from '../../../../stores/tree-store';
 import { MemoryComposer } from './memory-composer';
 import { upcomingOccasions } from './dashboard-helpers';
 import { JournalCard, type JournalPrompt } from './sections/journal-card';
@@ -44,7 +48,9 @@ export function FamilyWelcome(props: FamilyWelcomeProps) {
     return () => clearTimeout(timer);
   }, [welcomeName]);
   const [composer, setComposer] = useState<{ personId?: string; kind: 'photo' | 'story' } | null>(null);
-  const [viewer, setViewer] = useState<{ personId: string; photoId: string } | null>(null);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [answering, setAnswering] = useState<JournalPrompt | null>(null);
+  const updatePerson = useTreeStore(state => state.updatePerson);
   const [recentIds, setRecentIds] = useState<string[]>([]);
   const [promptIndex, setPromptIndex] = useState(0);
   const memories = useMemo(() => people.flatMap(person => person.photos.map(photo => ({ person, photo })))
@@ -55,14 +61,16 @@ export function FamilyWelcome(props: FamilyWelcomeProps) {
     ...memories.slice(0, 3).map(({ person, photo }) => ({ id: photo.id, personId: person.id, photoUrl: photo.url, text: t(K.dashboard.storyBehindPhoto, { name: formatPersonName(person) }) })),
     { id: 'tradition', personId: currentAssignedPerson?.id, text: t(K.dashboard.familyTraditionPrompt) },
   ], [people, currentAssignedPerson, memories, t]);
-  const prompt = prompts[promptIndex % Math.max(1, prompts.length)];
+  const safePromptIndex = promptIndex % Math.max(1, prompts.length);
+  const prompt = prompts[safePromptIndex];
+  const answerPerson = people.find(person => person.id === (prompt?.personId ?? currentAssignedPerson?.id));
+  const answeringPerson = people.find(person => person.id === (answering?.personId ?? currentAssignedPerson?.id));
+  const albumItems = useMemo(() => memories.map(({ person, photo }) => ({ owner: person, photo })), [memories]);
   const openPerson = (person: PersonRecord) => {
     setRecentIds(ids => [person.id, ...ids.filter(id => id !== person.id)].slice(0, 12));
     openPersonProfile(person);
   };
   const portrait = currentAssignedPerson ? getDisplayPersonPhoto(currentAssignedPerson) : null;
-  const viewerPerson = people.find(person => person.id === viewer?.personId);
-  const viewerIndex = viewerPerson?.photos.findIndex(photo => photo.id === viewer?.photoId) ?? -1;
   return <View style={styles.root}>
     <View style={styles.greeting}>
       <View style={styles.greetingCopy}>
@@ -79,20 +87,43 @@ export function FamilyWelcome(props: FamilyWelcomeProps) {
       <View style={[styles.heroMain, wide ? styles.heroMainWide : null]}>
         {props.setupCard ?? <JournalCard
           prompt={prompt}
+          promptIndex={safePromptIndex}
+          promptCount={prompts.length}
           canAddMemory={props.canEdit && people.length > 0}
           canCyclePrompt={prompts.length > 1}
+          canRecordAnswer={props.canEdit && !!answerPerson && !!props.userId}
           onAddMemory={() => setComposer({ kind: 'story', personId: prompt?.personId })}
-          onAnotherPrompt={() => setPromptIndex(index => index + 1)}
+          onRecordAnswer={() => setAnswering(prompt ?? null)}
+          onAnotherPrompt={() => setPromptIndex(index => nextPromptIndex(index % Math.max(1, prompts.length), prompts.length, 1))}
+          onPreviousPrompt={() => setPromptIndex(index => nextPromptIndex(index % Math.max(1, prompts.length), prompts.length, -1))}
         />}
       </View>
       <View style={[styles.heroSide, wide ? styles.heroSideWide : null]}>
         <ComingUpCard occasion={occasion} onOpenOccasions={props.onOpenOccasions} nextStep={props.nextStep} />
       </View>
     </View>
-    {people.length ? <FamilyAlbum memories={memories} wide={wide} onOpenPhoto={({ person, photo }) => setViewer({ personId: person.id, photoId: photo.id })} /> : null}
+    {people.length ? <FamilyAlbum memories={memories} wide={wide} onOpenPhoto={({ person, photo }) => setViewerIndex(albumItems.findIndex(item => item.owner.id === person.id && item.photo.id === photo.id))} /> : null}
     {people.length ? <FamilyDirectory people={people} recentIds={recentIds} onOpenPerson={openPerson} /> : null}
     {composer ? <MemoryComposer context={props} initialPersonId={composer.personId} initialKind={composer.kind} onClose={() => setComposer(null)} /> : null}
-    {viewerPerson && viewerIndex >= 0 ? <PersonPhotoViewerModal person={viewerPerson} viewerIndex={viewerIndex} setViewerIndex={update => { const index = typeof update === 'function' ? update(viewerIndex) : update; setViewer(index === null ? null : { personId: viewerPerson.id, photoId: viewerPerson.photos[index].id }); }} /> : null}
+    <MemoryViewerModal items={albumItems} viewerIndex={viewerIndex !== null && viewerIndex >= 0 ? viewerIndex : null} setViewerIndex={setViewerIndex} />
+    {answering && answeringPerson ? <Portal><Dialog visible onDismiss={() => setAnswering(null)} style={{ borderRadius: 20, width: '94%', maxWidth: 520, alignSelf: 'center' }}>
+      <Dialog.Title>{t(K.memoryReact.recordAnswer)}</Dialog.Title>
+      <Dialog.Content style={{ gap: 10 }}>
+        <Text variant="titleMedium">{answering.text}</Text>
+        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.memoryReact.recordAnswerFor, { name: formatPersonName(answeringPerson) })}</Text>
+        <VoiceNotesPanel
+          person={answeringPerson}
+          canEdit={props.canEdit}
+          userId={props.userId ?? undefined}
+          userLabel={currentUserLabel}
+          defaultTitle={answering.text.slice(0, 120)}
+          recorderOnly
+          onSave={async voiceNotes => { if (props.userId) await updatePerson(props.userId, answeringPerson, buildPersonMutationPayload(answeringPerson, { voiceNotes })); }}
+          onSaved={() => setAnswering(null)}
+        />
+      </Dialog.Content>
+      <Dialog.Actions><Button onPress={() => setAnswering(null)}>{t(K.common.close)}</Button></Dialog.Actions>
+    </Dialog></Portal> : null}
   </View>;
 }
 

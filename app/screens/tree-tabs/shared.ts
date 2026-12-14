@@ -169,6 +169,8 @@ type ActivityNotificationCountInput = {
   notificationActivityStates: NotificationActivityState[];
   trees?: FamilyTree[];
   userId?: string;
+  /** New hearts and comments from family, not yet opened. */
+  memoryNotices?: number;
 };
 
 export function getActivityNotificationCount({
@@ -177,11 +179,12 @@ export function getActivityNotificationCount({
   notifications,
   trees,
   userId,
+  memoryNotices = 0,
 }: ActivityNotificationCountInput) {
   const direct = notifications.filter(item => (item.type === 'merge-invite' || item.type === 'tree-access-request') && item.status === 'pending').length;
   const approvals = approvalRequests.filter(item => canUserReviewApprovalRequest(item, userId)).length;
   const merges = mergeRequests.filter(item => (item.status === 'pending' || item.status === 'changes-requested') && (trees ?? []).some(tree => item.involvedTreeIds.includes(tree.id) && canEditTreeContent(tree, userId))).length;
-  return direct + approvals + merges;
+  return direct + approvals + merges + memoryNotices;
 }
 
 function normaliseComparableName(value: string) {
