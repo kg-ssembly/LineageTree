@@ -25,6 +25,7 @@ import { MainNoTreeGate } from './main-no-tree-gate';
 import { TreeDetailNodeQuickActionsDialog } from '../profile-shared';
 import { MainTabNavigator } from './main-tab-navigator';
 import { QuickSearch } from './quick-search-dialog';
+import { CelebrationToast } from '../../../components/celebration-toast';
 
 const styles = StyleSheet.create({
   container: {
@@ -89,6 +90,7 @@ export function MainScreenView({ controller }: { controller: ReturnType<typeof u
       <ScreenBackground />
       <SyncStatusBanner />
       <MainTabNavigator controller={controller} noTreeGate={noTreeGate} styles={styles} />
+      <CelebrationToast />
       <QuickSearch
         treeId={controller.selectedTree?.id ?? null}
         people={controller.people}

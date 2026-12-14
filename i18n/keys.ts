@@ -1627,6 +1627,15 @@ export const I18N_KEYS = {
     done: 'firstTree.done',
     stepLabel: 'firstTree.stepLabel',
   },
+  celebrate: {
+    people10: 'celebrate.people10',
+    people25: 'celebrate.people25',
+    people50: 'celebrate.people50',
+    firstPhoto: 'celebrate.firstPhoto',
+    firstVoice: 'celebrate.firstVoice',
+    title: 'celebrate.title',
+    dismiss: 'celebrate.dismiss',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -3173,6 +3182,13 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.firstTree.notNow]: "Not now",
   [I18N_KEYS.firstTree.done]: "Your parents and grandparents are in. Keep going from the tree.",
   [I18N_KEYS.firstTree.stepLabel]: "Step {step} of {total}",
+  [I18N_KEYS.celebrate.people10]: "10 people in {tree}. Your family tree is taking root.",
+  [I18N_KEYS.celebrate.people25]: "25 people in {tree}. The branches are filling out.",
+  [I18N_KEYS.celebrate.people50]: "50 people in {tree}. That is a real family forest.",
+  [I18N_KEYS.celebrate.firstPhoto]: "The first photo is in {tree}. Memories start here.",
+  [I18N_KEYS.celebrate.firstVoice]: "The first voice memory is in {tree}. Their voice is kept now.",
+  [I18N_KEYS.celebrate.title]: "Well done",
+  [I18N_KEYS.celebrate.dismiss]: "Close",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;
