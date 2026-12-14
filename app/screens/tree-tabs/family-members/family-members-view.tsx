@@ -3,7 +3,6 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } fr
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
-  ActivityIndicator,
   Button,
   Chip,
   Dialog,
@@ -27,6 +26,7 @@ import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import type { SharedTabProps } from '../shared';
 import { buildPendingOverlay, isAwaitingApproval } from '../../../../components/pending-changes';
+import { ListSkeleton } from '../../../../components/skeleton';
 
 const dialogChrome = GlobalStyles.dialogChrome;
 const styles = GlobalStyles.treeDetail;
@@ -394,12 +394,7 @@ export function FamilyMembersView({
 
         <View style={{ flex: 1 }}>
           {loadingTreeData ? (
-            <View style={styles.centeredState}>
-              <ActivityIndicator color={theme.colors.primary} />
-              <Text variant="bodyMedium" style={[styles.stateText, { color: theme.colors.onSurfaceVariant }]}>
-                {t(K.tree.familyMembers.loading)}
-              </Text>
-            </View>
+            <ListSkeleton label={t(K.tree.familyMembers.loading)} rows={6} />
           ) : filteredPeople.length === 0 ? (
             <View style={styles.emptyState}>
               <EmptyState

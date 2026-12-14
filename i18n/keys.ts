@@ -1636,6 +1636,13 @@ export const I18N_KEYS = {
     title: 'celebrate.title',
     dismiss: 'celebrate.dismiss',
   },
+  skeleton: {
+    loadingHome: 'skeleton.loadingHome',
+    loadingProfile: 'skeleton.loadingProfile',
+    loadingMembers: 'skeleton.loadingMembers',
+    loadingActivity: 'skeleton.loadingActivity',
+    loadingApp: 'skeleton.loadingApp',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -3189,6 +3196,11 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.celebrate.firstVoice]: "The first voice memory is in {tree}. Their voice is kept now.",
   [I18N_KEYS.celebrate.title]: "Well done",
   [I18N_KEYS.celebrate.dismiss]: "Close",
+  [I18N_KEYS.skeleton.loadingHome]: "Loading your family home",
+  [I18N_KEYS.skeleton.loadingProfile]: "Loading the profile",
+  [I18N_KEYS.skeleton.loadingMembers]: "Loading family members",
+  [I18N_KEYS.skeleton.loadingActivity]: "Loading family activity",
+  [I18N_KEYS.skeleton.loadingApp]: "Loading your family tree",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;

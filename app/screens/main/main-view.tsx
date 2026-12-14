@@ -1,7 +1,7 @@
 import { PERSON_OPERATIONS, RELATIONSHIP_OPERATIONS, isOperationPending, useOperationStore } from '../../../stores/operation-store';
 import React from 'react';
 import { SyncStatusBanner } from '../../../components/sync-status-banner';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   CollaboratorDialog,
   AddPersonEntryDialog,
@@ -26,6 +26,7 @@ import { TreeDetailNodeQuickActionsDialog } from '../profile-shared';
 import { MainTabNavigator } from './main-tab-navigator';
 import { QuickSearch } from './quick-search-dialog';
 import { CelebrationToast } from '../../../components/celebration-toast';
+import { HomeSkeleton } from '../../../components/skeleton';
 
 const styles = StyleSheet.create({
   container: {
@@ -100,8 +101,8 @@ export function MainScreenView({ controller }: { controller: ReturnType<typeof u
         }}
         onOpenPerson={(person) => controller.openPersonProfile(person)}
       />
-      {isWaitingForInitialTreeSelection ? <View style={[StyleSheet.absoluteFillObject, { zIndex: 10, backgroundColor: controller.theme.colors.background, justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={controller.theme.colors.primary} />
+      {isWaitingForInitialTreeSelection ? <View style={[StyleSheet.absoluteFillObject, { zIndex: 10, backgroundColor: controller.theme.colors.background, paddingTop: 72 }]}>
+        <HomeSkeleton label={controller.t(K.skeleton.loadingApp)} />
       </View> : null}
 
       <CollaboratorDialog

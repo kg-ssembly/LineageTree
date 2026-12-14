@@ -4,7 +4,6 @@ import { useIsFocused } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  ActivityIndicator,
   Button,
   Chip,
   Dialog,
@@ -52,6 +51,7 @@ import { getFamilyMemberCardStyle } from '../profile-shared/profile-card-shared'
 import { MemberProfileSection } from './sections/member-profile-section';
 import { ChangeHistorySection } from './sections/change-history-section';
 import { resolveInitialProfileTab, resolveInitialMemorySectionTab, getRelationshipModeForPerson, getPathRelationLabel, buildPersonMutationPayload, getDescendantIds, getAscendantIds, helperDialogCopy, type Props, type ConfirmState, type RelationshipDialogState, type LifeEventDialogState, type MaidenTreeSuggestionState, type HelperDialogKey, type PersonProfileTabKey } from './person-profile-model';
+import { ProfileSkeleton } from '../../../components/skeleton';
 
 const dialogChrome = GlobalStyles.dialogChrome;
 const treeDetailStyles = GlobalStyles.treeDetail;
@@ -862,8 +862,8 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
 
   if (!selectedTree || !person || loadingTreeData) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: theme.colors.background }]}>
-        <ActivityIndicator color={theme.colors.primary} />
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <ProfileSkeleton label={t(K.skeleton.loadingProfile)} />
       </View>
     );
   }

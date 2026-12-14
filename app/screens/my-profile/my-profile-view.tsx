@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  ActivityIndicator, Button, Text,
+  Button, Text,
   useTheme,
 } from 'react-native-paper';
 import {
@@ -52,6 +52,7 @@ import { ProfileOverviewSection } from './sections/profile-overview-section';
 import { ProfileLinkSection } from '../tree-tabs/tree-settings/profile-link-section';
 import type { SharedTabProps } from '../tree-tabs/shared';
 import { ProfileHeroSection } from './sections/profile-hero-section';
+import { ProfileSkeleton } from '../../../components/skeleton';
 
 const styles = StyleSheet.create({
   container: {
@@ -960,8 +961,8 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
 
   if (loadingTrees || loadingTreeData || needsDefaultTreeSelection || needsAssignedPersonHydration) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: theme.colors.background }]}>
-        <ActivityIndicator color={theme.colors.primary} />
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <ProfileSkeleton label={t(K.skeleton.loadingProfile)} />
       </View>
     );
   }

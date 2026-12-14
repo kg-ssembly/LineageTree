@@ -5,7 +5,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { useTreeStore } from '../stores/tree-store';
 import { loadCompleteTreeGraph } from '../providers/tree-graph-service';
 import { useI18n } from '../hooks/use-i18n';
-import SharedLoader from './shared-loader';
+import { ListSkeleton, SkeletonBlock, SkeletonGroup } from './skeleton';
 import { I18N_KEYS as K } from '../i18n/keys';
 
 /** Directory/statistical screens must not mistake the loaded branch for the entire family. */
@@ -45,6 +45,12 @@ export function CompleteFamilyData({ treeId, children, loadingLabel = 'Loading f
   }, [focused, ready, complete, treeId, attempt]);
   if (complete) return <>{children}</>;
   return <View style={{ padding: 24, gap: 12 }}>
-    {error ? <><Text accessibilityRole="alert">{error}</Text><Button onPress={() => setAttempt(n => n + 1)}>{t(K.ui.retry)}</Button></> : <SharedLoader visible={focused} label={t(loadingLabel)} description={loadingDescription ? t(loadingDescription) : undefined} />}
+    {error ? <><Text accessibilityRole="alert">{error}</Text><Button onPress={() => setAttempt(n => n + 1)}>{t(K.ui.retry)}</Button></> : <View style={{ width: '100%', maxWidth: 1080, alignSelf: 'center', gap: 12 }}>
+      <SkeletonGroup label={loadingDescription ? `${t(loadingLabel)} ${t(loadingDescription)}` : t(loadingLabel)} style={{ gap: 12 }}>
+        <SkeletonBlock width="30%" height={22} />
+        <SkeletonBlock height={48} radius={24} />
+      </SkeletonGroup>
+      <ListSkeleton label={t(loadingLabel)} rows={6} />
+    </View>}
   </View>;
 }

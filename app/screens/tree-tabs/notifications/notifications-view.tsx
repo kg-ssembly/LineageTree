@@ -11,7 +11,6 @@ import {
   Dialog,
   Icon,
   IconButton,
-  ActivityIndicator,
   Portal,
   Text,
   useTheme,
@@ -28,6 +27,7 @@ import { MEMORY_NOTICE_WINDOW_MS, reactionNotifications } from '../../../../comp
 import { formatPersonName } from '../../../../components/person-formatting';
 import { expandTreeGraph } from '../../../../providers/tree-graph-service';
 import { useTreeStore } from '../../../../stores/tree-store';
+import { FeedSkeleton } from '../../../../components/skeleton';
 
 const dialogChrome = GlobalStyles.dialogChrome;
 const styles = GlobalStyles.treeDetail;
@@ -590,10 +590,7 @@ export function NotificationsView({
 
         {embedded ? (
           (loadingNotifications || loadingTreeData) && notificationFeed.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingVertical: 28, gap: 10 }}>
-              <ActivityIndicator color={theme.colors.primary} />
-              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.treeTabs.loadingFamilyActivity)}</Text>
-            </View>
+            <FeedSkeleton label={t(K.treeTabs.loadingFamilyActivity)} items={2} />
           ) : notificationFeed.length > 0 ? (
             <View style={{ gap: 12, paddingBottom: 8 }}>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -648,10 +645,7 @@ export function NotificationsView({
             </View>
           )
         ) : (loadingNotifications || loadingTreeData) && notificationFeed.length === 0 ? (
-          <View style={{ alignItems: 'center', paddingVertical: 48, gap: 10 }}>
-            <ActivityIndicator color={theme.colors.primary} />
-            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t(K.treeTabs.loadingFamilyActivity)}</Text>
-          </View>
+          <FeedSkeleton label={t(K.treeTabs.loadingFamilyActivity)} items={3} />
         ) : notificationFeed.length > 0 ? (
           <Reveal delay={60}>
           <SectionCard nested style={{ marginBottom: 16, borderRadius: 22, gap: 12 }}>
