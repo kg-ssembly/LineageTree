@@ -138,7 +138,12 @@ service cloud.firestore {
     }
 
     match /notificationActivity/{stateId} {
-      allow read, update, delete: if signedIn() && request.auth.uid == resource.data.userId;
+      // A missing record may be read only under the caller's own id, so the app can check
+      // before it creates one (Review change, mark as seen) without seeing anyone else's.
+      allow get: if signedIn() && (resource == null
+        ? stateId.matches(request.auth.uid + '-.*')
+        : request.auth.uid == resource.data.userId);
+      allow list, update, delete: if signedIn() && request.auth.uid == resource.data.userId;
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
     }
 

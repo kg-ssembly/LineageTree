@@ -143,3 +143,15 @@ test('approved deletion archives the person and removes links atomically with it
   assert.equal((await admin.doc('personTrash/new-child').get()).exists, true);
   assert.equal((await admin.doc('approvalRequests/delete-bundle').get()).data().status, 'applied');
 });
+
+test('notification activity: own missing record can be checked, others stay private', async () => {
+  const editor = env.authenticatedContext('editor').firestore();
+  // Review change looks up the caller's record before creating it.
+  await assertSucceeds(getDoc(doc(editor, 'notificationActivity/editor-approval-missing')));
+  await assertFails(getDoc(doc(editor, 'notificationActivity/viewer-approval-missing')));
+  await assertSucceeds(setDoc(doc(editor, 'notificationActivity/editor-approval-r1'), { userId: 'editor', sourceKind: 'approval', sourceId: 'r1', actionedAt: 'now' }));
+  await assertSucceeds(getDoc(doc(editor, 'notificationActivity/editor-approval-r1')));
+  await admin.doc('notificationActivity/viewer-approval-r1').set({ userId: 'viewer', sourceKind: 'approval', sourceId: 'r1' });
+  await assertFails(getDoc(doc(editor, 'notificationActivity/viewer-approval-r1')));
+  await assertFails(setDoc(doc(editor, 'notificationActivity/viewer-approval-r2'), { userId: 'viewer', sourceKind: 'approval', sourceId: 'r2' }));
+});
