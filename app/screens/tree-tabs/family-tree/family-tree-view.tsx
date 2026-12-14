@@ -16,6 +16,8 @@ import { buildPendingOverlay, type PendingState } from '../../../../components/p
 import type { RelativeSlot } from '../../../../components/tree-interaction';
 import type { PendingRelationshipMode } from '../../../../components/person-form-dialog';
 import { TreePersonCard } from './tree-person-card';
+import { TimelineBar } from './timeline-bar';
+import { fadedIdsForYear, lifeStateInYear, timelineEvents, timelineRange } from '../../../../components/family-timeline';
 import { branchIds, hiddenParentIds, hiddenChildIds, describeFamilyStep, lineageIds, scopeIds, relationshipPath, type TreeScope } from '../../../../components/tree-exploration';
 
 const styles = GlobalStyles.treeDetail;
@@ -94,7 +96,10 @@ export function FamilyTreeView({
   const [focusRequest, setFocusRequest] = useState<{ personId: string; token: number }>();
   // "How are we related?" mode: taps pick people instead of opening quick actions.
   const [relateMode, setRelateMode] = useState(false);
+  // Family timeline: a year on the slider fades out people who were not alive then.
+  const [timelineYear, setTimelineYear] = useState<number | null>(null);
   useEffect(() => {
+    setTimelineYear(null);
     setSelectedId(null); setRootId(null); setScope('branch'); setCollapsed([]); setRevealed([]);
     setTraceFrom(null); setTraceTo(null); setFocusRequest(undefined); setRelateMode(false); setQuickAddSlot(null);
   }, [selectedTree.id]);
@@ -141,6 +146,17 @@ export function FamilyTreeView({
     return relationships.filter(r => ids.has(r.fromPersonId) && ids.has(r.toPersonId));
   }, [visiblePeople, relationships]);
   const visibleIds = useMemo(() => new Set(visiblePeople.map(p => p.id)), [visiblePeople]);
+  const timeline = useMemo(() => {
+    const events = timelineEvents(people);
+    return { events, range: timelineRange(events, new Date().getFullYear()) };
+  }, [people]);
+  const fadedPersonIds = useMemo(() => timelineYear === null ? undefined : fadedIdsForYear(visiblePeople, timelineYear), [timelineYear, visiblePeople]);
+  const aliveInTimelineYear = useMemo(() => timelineYear === null ? 0 : visiblePeople.filter(p => lifeStateInYear(p, timelineYear) === 'alive').length, [timelineYear, visiblePeople]);
+  const openTimeline = () => {
+    if (!timeline.range) { setPageError(t(K.timeline.noDates)); return; }
+    setSelectedId(null); setQuickAddSlot(null);
+    setTimelineYear(Math.min(timeline.range.max, new Date().getFullYear()));
+  };
   const moreChildren = useMemo(() => new Map(visiblePeople.map(p => [p.id,
     remainingRelativeIds(hiddenChildIds(p.id, relationships, visibleIds), !graphComplete ? graphRelatives[p.id]?.children : undefined, visibleIds)])), [visiblePeople, relationships, visibleIds, graphRelatives, graphComplete]);
   const hiddenParents = useMemo(() => new Map(visiblePeople.map(p => [p.id,
@@ -308,6 +324,7 @@ export function FamilyTreeView({
             { key: 'branch', label: 'Family branch', icon: 'family-tree', selected: scope === 'branch', onPress: () => changeScope('branch') },
             { key: 'ancestors', label: 'Ancestors', icon: 'arrow-up-bold-outline', selected: scope === 'ancestors', onPress: () => changeScope('ancestors') },
             { key: 'descendants', label: 'Descendants', icon: 'arrow-down-bold-outline', selected: scope === 'descendants', onPress: () => changeScope('descendants') },
+            { key: 'timeline', label: t(K.timeline.open), icon: 'timeline-clock-outline', selected: timelineYear !== null, onPress: () => (timelineYear !== null ? setTimelineYear(null) : openTimeline()) },
             { key: 'relate', label: t(K.tree.howAreWeRelated), icon: 'account-switch-outline', selected: relateMode, onPress: () => (relateMode ? stopRelateMode() : startRelateMode()) },
             ...(selectedId && selectedId !== focusRoot ? [{ key: 'focus-branch', label: 'Focus family branch', icon: 'crosshairs-gps', onPress: () => focusBranch(selectedId) }] : []),
           ]}
@@ -316,6 +333,18 @@ export function FamilyTreeView({
           activeFamilyRef={activeFamilyRef}
           pendingPersonStates={pendingPersonStates}
           pendingRelationshipPairs={pendingRelationshipPairs}
+          fadedPersonIds={fadedPersonIds}
+          bottomOverlay={timelineYear !== null && timeline.range ? (
+            <TimelineBar
+              year={timelineYear}
+              range={timeline.range}
+              events={timeline.events}
+              aliveCount={aliveInTimelineYear}
+              nameFor={(id) => peopleById.get(id)?.firstName ?? ''}
+              onChangeYear={setTimelineYear}
+              onClose={() => setTimelineYear(null)}
+            />
+          ) : undefined}
           onAddRelative={canEdit && !relateMode ? (slot, person) => { setSelectedId(person.id); setQuickAddSlot(slot); } : undefined}
           onConnectPeople={canEdit && !relateMode ? onConnectPeople : undefined}
           renderSelectionCard={relateMode ? undefined : renderSelectionCard}

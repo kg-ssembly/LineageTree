@@ -175,6 +175,10 @@ interface FamilyTreeCanvasProps {
   pendingPersonStates?: Map<string, PendingState>;
   /** Relationships waiting for approval, as [personA, personB] pairs (drawn dashed). */
   pendingRelationshipPairs?: Array<[string, string]>;
+  /** People faded out by the timeline (not yet born or already passed in the chosen year). */
+  fadedPersonIds?: Set<string>;
+  /** Extra panel shown above the floating zoom controls (the timeline bar). */
+  bottomOverlay?: React.ReactNode;
   /** Editors only: "+" placeholders around the selected or hovered person. */
   onAddRelative?: (slot: RelativeSlot, person: PersonRecord) => void;
   /** Editors on the web: drag from a person's link handle onto another person to connect them. */
@@ -439,6 +443,7 @@ type PersonNodeProps = {
   showConnectHandle?: boolean;
   onConnectStart?: (personId: string, event: any) => void;
   isDropTarget?: boolean;
+  isFaded?: boolean;
 };
 const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
   const {
@@ -446,7 +451,7 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
     surfaceColor, outlineColor, primaryColor,
     variantSurface, variantOnSurface, onPrimaryColor,
     deferPhoto, compactDetails, isInspected: inspected, isDimmed, onInspect,
-    onPress, pendingState, familyRole, addSlots, onAddSlot, showConnectHandle, onConnectStart, isDropTarget,
+    onPress, pendingState, familyRole, addSlots, onAddSlot, showConnectHandle, onConnectStart, isDropTarget, isFaded,
   } = props;
   const isInspected = inspected || !!isDropTarget;
   const awaiting = isAwaitingApproval(pendingState);
@@ -501,11 +506,11 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
               height: C.NODE_HEIGHT,
               padding: compactCards ? 10 : 14,
               paddingBottom: compactCards && moreCount > 0 ? 54 : compactCards ? 10 : 14,
-              opacity: isDimmed ? 0.45 : pressed ? 0.85 : pendingState === 'pending-remove' ? 0.55 : isGhost ? 0.8 : 1,
+              opacity: isFaded ? 0.14 : isDimmed ? 0.45 : pressed ? 0.85 : pendingState === 'pending-remove' ? 0.55 : isGhost ? 0.8 : 1,
               transform: [{ translateY: isInspected ? -3 : 0 }, { scale: pressed ? 0.98 : 1 }],
               shadowOpacity: isInspected ? 0.16 : 0.05,
               elevation: isInspected ? 5 : 2,
-              ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null),
+              ...(Platform.OS === 'web' ? ({ cursor: 'pointer', transition: 'opacity 240ms ease' } as any) : null),
             },
           ]}
       >
@@ -633,6 +638,8 @@ function FamilyTreeCanvas({
                             activeFamilyRef,
                             pendingPersonStates,
                             pendingRelationshipPairs,
+                            fadedPersonIds,
+                            bottomOverlay,
                             onAddRelative,
                             onConnectPeople,
                             renderSelectionCard,
@@ -1511,6 +1518,8 @@ function FamilyTreeCanvas({
             </ScrollView>
           ) : null}
         </View>
+        <View pointerEvents="box-none" style={{ gap: 8 }}>
+        {bottomOverlay}
         <View style={[styles.floatingControlsCard, { backgroundColor: theme.colors.surface, borderWidth: 0, borderRadius: 28 }]}>
           <Chip compact icon="magnify">{Math.round(scale * 100)}%</Chip>
           <IconButton icon="minus" size={24} accessibilityLabel={t(K.ui.zoomOut)} disabled={scale <= MIN_SCALE} mode="contained-tonal" onPress={() => zoomBy(-0.15)} />
@@ -1519,6 +1528,7 @@ function FamilyTreeCanvas({
           {(allowFullscreen || moreMenuItems?.length || (currentUserPersonId && renderedPeopleById.has(currentUserPersonId))) ? <>
             <IconButton icon="dots-horizontal" accessibilityLabel={t(K.ui.treeTools)} onPress={() => openToolsDialog(mode)} />
           </> : null}
+        </View>
         </View>
       </View>
   );
@@ -1773,6 +1783,7 @@ function FamilyTreeCanvas({
                     showConnectHandle={Platform.OS === 'web' && !!onConnectPeople && !connectDrag && !highlightedPathIds && activeInspectionId === person.id}
                     onConnectStart={startConnectDrag}
                     isDropTarget={connectDrag?.overId === person.id}
+                    isFaded={!!fadedPersonIds?.has(person.id)}
                 />
             );
           })}
