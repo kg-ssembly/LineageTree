@@ -12,14 +12,25 @@ import type { SharedTabProps } from '../shared';
 
 import { computeRelationshipInsight } from '../../../../providers/relationship-intelligence';
 import { formatPersonName } from '../../../../components/person-formatting';
+import { buildPendingOverlay, type PendingState } from '../../../../components/pending-changes';
+import type { RelativeSlot } from '../../../../components/tree-interaction';
+import type { PendingRelationshipMode } from '../../../../components/person-form-dialog';
+import { TreePersonCard } from './tree-person-card';
 import { branchIds, hiddenParentIds, hiddenChildIds, describeFamilyStep, lineageIds, scopeIds, relationshipPath, type TreeScope } from '../../../../components/tree-exploration';
 
 const styles = GlobalStyles.treeDetail;
 
+const SLOT_MODES: Record<RelativeSlot, PendingRelationshipMode> = { parent: 'parent-of', partner: 'spouse-of', child: 'child-of' };
+
 export function FamilyTreeView({
   selectedTree,
-  people,
-  relationships,
+  people: savedPeople,
+  relationships: savedRelationships,
+  approvalRequests,
+  openPersonProfile,
+  onEditPerson,
+  onQuickAddRelative,
+  onConnectPeople,
   onOpenPersonQuickActions,
   onOpenAddPersonForRelationship,
   currentAssignedPerson,
@@ -33,6 +44,18 @@ export function FamilyTreeView({
 }: SharedTabProps) {
   const theme = useTheme();
   const isFocused = useIsFocused();
+  // Changes waiting for approval show straight away, dashed, until they are decided.
+  const overlay = useMemo(() => buildPendingOverlay(savedPeople, savedRelationships, approvalRequests), [savedPeople, savedRelationships, approvalRequests]);
+  const { people, relationships } = overlay;
+  const pendingPersonStates = useMemo(() => {
+    if (!overlay.personStates.size) return undefined;
+    return new Map<string, PendingState>([...overlay.personStates].map(([id, info]) => [id, info.state]));
+  }, [overlay.personStates]);
+  const pendingRelationshipPairs = useMemo(() => {
+    if (!overlay.relationshipStates.size) return undefined;
+    return relationships.filter(r => overlay.relationshipStates.has(r.id)).map(r => [r.fromPersonId, r.toPersonId] as [string, string]);
+  }, [overlay.relationshipStates, relationships]);
+  const [quickAddSlot, setQuickAddSlot] = useState<RelativeSlot | null>(null);
   const graphRelatives = useTreeStore(state => state.graphRelatives);
   const graphComplete = useTreeStore(state => state.graphComplete);
   const graphTotalPeople = useTreeStore(state => state.graphTotalPeople);
@@ -73,7 +96,7 @@ export function FamilyTreeView({
   const [relateMode, setRelateMode] = useState(false);
   useEffect(() => {
     setSelectedId(null); setRootId(null); setScope('branch'); setCollapsed([]); setRevealed([]);
-    setTraceFrom(null); setTraceTo(null); setFocusRequest(undefined); setRelateMode(false);
+    setTraceFrom(null); setTraceTo(null); setFocusRequest(undefined); setRelateMode(false); setQuickAddSlot(null);
   }, [selectedTree.id]);
   const peopleById = useMemo(() => new Map(people.map(p => [p.id, p])), [people]);
   const focusRoot = rootId ?? currentAssignedPerson?.id ?? people[0]?.id ?? '';
@@ -157,6 +180,13 @@ export function FamilyTreeView({
       setFocusRequest({ personId: person.id, token: Date.now() });
       return;
     }
+    if (traceFrom && !traceTo) { openQuickActions(person); return; }
+    // A tap opens the card beside the person; a second tap on the same person closes it.
+    setQuickAddSlot(null);
+    if (traceFrom || traceTo) { setTraceFrom(null); setTraceTo(null); }
+    setSelectedId(current => (current === person.id ? null : person.id));
+  };
+  const openQuickActions = (person: typeof people[number]) => {
     void load(async () => {
     if (traceFrom && !traceTo) await loadCompleteTreeGraph(selectedTree.id);
     const relationships = useTreeStore.getState().relationships;
@@ -189,6 +219,38 @@ export function FamilyTreeView({
       siblings: canEdit ? parents.map(parent => ({ label: `${t(K.treeTabs.addSiblingThrough)} ${parent.firstName}`, onPress: () => onOpenAddPersonForRelationship('child-of', parent) })) : [],
     });
   }); };
+  const relateTo = (person: typeof people[number]) => {
+    const fromId = currentAssignedPerson?.id;
+    if (!fromId) return;
+    void load(async () => {
+      await loadCompleteTreeGraph(selectedTree.id);
+      setSelectedId(null); setScope('full'); setCollapsed([]);
+      setTraceFrom(fromId); setTraceTo(person.id);
+      setFocusRequest({ personId: person.id, token: Date.now() });
+    }, 'Finding the connection to this person…');
+  };
+  const renderSelectionCard = (person: typeof people[number], placement: { docked: boolean }) => (
+    <TreePersonCard
+      person={person}
+      pending={overlay.personStates.get(person.id)}
+      docked={placement.docked}
+      canEdit={canEdit}
+      quickAddSlot={canEdit ? quickAddSlot : null}
+      isCurrentUser={person.id === currentAssignedPerson?.id}
+      canRelate={!!currentAssignedPerson}
+      onClose={() => { setSelectedId(null); setQuickAddSlot(null); }}
+      onOpenProfile={() => openPersonProfile(person)}
+      onEdit={() => onEditPerson(person)}
+      onRelate={() => relateTo(person)}
+      onMore={() => openQuickActions(person)}
+      onQuickAdd={async (slot, name) => {
+        await onQuickAddRelative(SLOT_MODES[slot], person, name);
+        setQuickAddSlot(null);
+      }}
+      onMoreDetails={(slot) => { setQuickAddSlot(null); onOpenAddPersonForRelationship(SLOT_MODES[slot], person); }}
+      onCancelQuickAdd={() => setQuickAddSlot(null)}
+    />
+  );
   const changeScope = (next: TreeScope) => { if (next === 'full') void load(() => loadCompleteTreeGraph(selectedTree.id)); setScope(next); setRevealed([]); setRootId(selectedId ?? focusRoot); setCollapsed([]); setTraceFrom(null); setTraceTo(null); setFocusRequest(undefined); };
 
 
@@ -252,6 +314,11 @@ export function FamilyTreeView({
           fillAvailableSpace
           familySwitchRef={familySwitchRef}
           activeFamilyRef={activeFamilyRef}
+          pendingPersonStates={pendingPersonStates}
+          pendingRelationshipPairs={pendingRelationshipPairs}
+          onAddRelative={canEdit && !relateMode ? (slot, person) => { setSelectedId(person.id); setQuickAddSlot(slot); } : undefined}
+          onConnectPeople={canEdit && !relateMode ? onConnectPeople : undefined}
+          renderSelectionCard={relateMode ? undefined : renderSelectionCard}
         />
       ) : loadingTreeData ? null : (
         <View style={[styles.visualisationEmptyState, { backgroundColor: 'transparent', borderWidth: 0, borderColor: 'transparent' }]}>

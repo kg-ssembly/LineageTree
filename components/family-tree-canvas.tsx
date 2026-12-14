@@ -38,7 +38,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Button, Chip, IconButton, Text, useTheme } from 'react-native-paper';
+import { Button, Chip, Icon, IconButton, Text, useTheme } from 'react-native-paper';
 import { AppSearchbar } from './app-searchbar';
 import { translate } from '../i18n';
 import { I18N_KEYS as K } from '../i18n/keys';
@@ -52,6 +52,13 @@ import type { RelationshipRecord } from './dto/relationship';
 import { GlobalStyles } from '../constants/styles';
 
 import { connectorOnPath } from './tree-exploration';
+import {
+  cameraDuration, connectionFromDrop, describePathSteps, familyRoles, interpolateViewport, missingRelativeSlots,
+  momentumStep, shouldGlide, type FamilyRole, type PathStepKind, type RelativeSlot, type Viewport,
+} from './tree-interaction';
+import { isAwaitingApproval, type PendingState } from './pending-changes';
+import { useReducedMotion } from '../hooks/use-reduced-motion';
+import { hapticSelection } from './haptics';
 import { searchTreePeople } from './tree-search';
 import { layoutFamilyTree } from './family-tree-layout';
 import { buildConnectors } from './family-tree-connectors';
@@ -164,7 +171,36 @@ interface FamilyTreeCanvasProps {
    * which alternative family to offer in a Quick-Actions dialog).
    */
   activeFamilyRef?: React.MutableRefObject<string | null>;
+  /** People whose change waits for approval (drawn dashed with a badge). */
+  pendingPersonStates?: Map<string, PendingState>;
+  /** Relationships waiting for approval, as [personA, personB] pairs (drawn dashed). */
+  pendingRelationshipPairs?: Array<[string, string]>;
+  /** Editors only: "+" placeholders around the selected or hovered person. */
+  onAddRelative?: (slot: RelativeSlot, person: PersonRecord) => void;
+  /** Editors on the web: drag from a person's link handle onto another person to connect them. */
+  onConnectPeople?: (connection: { type: 'parent-child' | 'spouse'; fromPersonId: string; toPersonId: string }) => Promise<void>;
+  /** Card shown beside the selected person (highlightedPersonId), in screen space. */
+  renderSelectionCard?: (person: PersonRecord, placement: { docked: boolean }) => React.ReactNode;
 }
+
+const PATH_STEP_MS = 380;
+const SELECTION_CARD_WIDTH = 300;
+const ROLE_LABEL_KEYS: Record<Exclude<FamilyRole, 'sibling'>, string> = {
+  parent: K.treeInteract.roleParent,
+  partner: K.treeInteract.rolePartner,
+  child: K.treeInteract.roleChild,
+};
+const PATH_STEP_KEYS: Record<PathStepKind, string> = {
+  parent: K.treeInteract.stepParent,
+  child: K.treeInteract.stepChild,
+  partner: K.treeInteract.stepPartner,
+  link: K.treeInteract.stepLink,
+};
+const SLOT_LABEL_KEYS: Record<RelativeSlot, string> = {
+  parent: K.treeInteract.addParent,
+  partner: K.treeInteract.addPartner,
+  child: K.treeInteract.addChild,
+};
 
 function formatPersonName(person: PersonRecord) {
   return [person.firstName, person.middleNames ?? '', person.lastName].join(' ').replace(/\s+/g, ' ').trim();
@@ -396,15 +432,24 @@ type PersonNodeProps = {
   isDimmed: boolean;
   onInspect: (id?: string) => void;
   onPress: (person: PersonRecord) => void;
+  pendingState?: PendingState;
+  familyRole?: FamilyRole;
+  addSlots?: RelativeSlot[];
+  onAddSlot?: (slot: RelativeSlot, person: PersonRecord) => void;
+  showConnectHandle?: boolean;
+  onConnectStart?: (personId: string, event: any) => void;
+  isDropTarget?: boolean;
 };
 const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
   const {
     dimensions: C, compactCards, hasHiddenParents, onShowParents, moreCount, onReveal, person, x, y, showMaidenFamilyInNodeTitle, isCurrentUser, isFocusedPerson, isGhost, isCrossSurnameChild, isMaidenNameMember,
     surfaceColor, outlineColor, primaryColor,
     variantSurface, variantOnSurface, onPrimaryColor,
-    deferPhoto, compactDetails, isInspected, isDimmed, onInspect,
-    onPress,
+    deferPhoto, compactDetails, isInspected: inspected, isDimmed, onInspect,
+    onPress, pendingState, familyRole, addSlots, onAddSlot, showConnectHandle, onConnectStart, isDropTarget,
   } = props;
+  const isInspected = inspected || !!isDropTarget;
+  const awaiting = isAwaitingApproval(pendingState);
 
   const handlePress = useCallback(() => {
     onPress(person);
@@ -448,14 +493,15 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
               backgroundColor: surfaceColor,
               borderColor,
               borderWidth,
-              borderStyle: isGhost ? 'dashed' as const : 'solid' as const,
+              borderStyle: isGhost || awaiting ? 'dashed' as const : 'solid' as const,
+              ...(awaiting && !isInspected ? { borderColor: primaryColor, borderWidth: 2 } : null),
               left: 0,
               top: 0,
               width: C.NODE_WIDTH,
               height: C.NODE_HEIGHT,
               padding: compactCards ? 10 : 14,
               paddingBottom: compactCards && moreCount > 0 ? 54 : compactCards ? 10 : 14,
-              opacity: isDimmed ? 0.45 : pressed ? 0.85 : isGhost ? 0.8 : 1,
+              opacity: isDimmed ? 0.45 : pressed ? 0.85 : pendingState === 'pending-remove' ? 0.55 : isGhost ? 0.8 : 1,
               transform: [{ translateY: isInspected ? -3 : 0 }, { scale: pressed ? 0.98 : 1 }],
               shadowOpacity: isInspected ? 0.16 : 0.05,
               elevation: isInspected ? 5 : 2,
@@ -474,6 +520,13 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
         ) : badgeLabel ? (
             <View style={[styles.nodeBadge, { backgroundColor: variantSurface }]}>
               <Text variant="labelSmall" style={[styles.nodeBadgeText, { color: variantOnSurface }]} numberOfLines={1}>{badgeLabel}</Text>
+            </View>
+        ) : null}
+        {awaiting ? (
+            <View style={[styles.nodeBadge, { right: undefined, left: 8, backgroundColor: variantSurface, borderWidth: 1, borderStyle: 'dashed', borderColor: primaryColor }]}>
+              <Text variant="labelSmall" style={[styles.nodeBadgeText, { color: primaryColor }]} numberOfLines={1}>
+                {translate(pendingState === 'pending-remove' ? K.treeInteract.removalPending : K.history.statusPending)}
+              </Text>
             </View>
         ) : null}
         <View style={styles.nodeInnerRow}>
@@ -495,6 +548,41 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
       {isInspected && formatPersonNodeTitle(person, showMaidenFamilyInNodeTitle).length > LONG_NAME_TOOLTIP_THRESHOLD ? (
         <View pointerEvents="none" style={[styles.nameTooltip, { backgroundColor: primaryColor, bottom: C.NODE_HEIGHT + 6, minWidth: C.NODE_WIDTH }]}>
           <Text variant="labelMedium" style={{ color: onPrimaryColor }}>{formatPersonNodeTitle(person, showMaidenFamilyInNodeTitle)}</Text>
+        </View>
+      ) : null}
+      {familyRole && familyRole !== 'sibling' && !isDimmed ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: -11, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: primaryColor }}>
+          <Text variant="labelSmall" style={{ color: onPrimaryColor, fontWeight: '700' }}>{translate(ROLE_LABEL_KEYS[familyRole])}</Text>
+        </View>
+      ) : null}
+      {addSlots?.map((slot) => (
+        <Pressable
+          key={slot}
+          accessibilityRole="button"
+          accessibilityLabel={`${translate(SLOT_LABEL_KEYS[slot])}: ${formatPersonName(person)}`}
+          onPress={() => onAddSlot?.(slot, person)}
+          onHoverIn={() => onInspect(person.id)}
+          onHoverOut={() => onInspect(undefined)}
+          style={({ pressed, hovered }: any) => [{
+            position: 'absolute', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4,
+            height: 32, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: primaryColor,
+            backgroundColor: surfaceColor, opacity: pressed ? 1 : hovered ? 0.95 : 0.72,
+            ...(slot === 'parent' ? { top: -44, left: C.NODE_WIDTH / 2 - 56, width: 112 }
+              : slot === 'child' ? { top: C.NODE_HEIGHT + 12, left: C.NODE_WIDTH / 2 - 56, width: 112 }
+              : { top: C.NODE_HEIGHT / 2 - 16, left: C.NODE_WIDTH + 10, width: 112 }),
+          }]}
+        >
+          <Text style={{ color: primaryColor, fontWeight: '700' }}>+</Text>
+          <Text variant="labelSmall" numberOfLines={1} style={{ color: primaryColor }}>{translate(SLOT_LABEL_KEYS[slot])}</Text>
+        </Pressable>
+      ))}
+      {showConnectHandle ? (
+        <View
+          accessibilityLabel={translate(K.treeInteract.dragToConnect)}
+          {...({ title: translate(K.treeInteract.dragToConnect), onPointerDown: (event: any) => onConnectStart?.(person.id, event) } as any)}
+          style={{ position: 'absolute', right: -14, bottom: -14, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: primaryColor, cursor: 'crosshair' } as any}
+        >
+          <Icon source="link-variant" size={16} color={onPrimaryColor} />
         </View>
       ) : null}
       {hasHiddenParents ? <Button compact mode="contained-tonal" icon="arrow-up" onPress={() => onShowParents?.(person.id)} style={{ position: 'absolute', top: -48, width: C.NODE_WIDTH }} contentStyle={{ minHeight: 44 }} accessibilityLabel={translate(K.ui.showParents) + ': ' + formatPersonName(person)}>{translate(K.ui.showParents)}</Button> : null}
@@ -543,6 +631,11 @@ function FamilyTreeCanvas({
                             inlineViewportHeight: inlineViewportHeightOverride,
                             familySwitchRef,
                             activeFamilyRef,
+                            pendingPersonStates,
+                            pendingRelationshipPairs,
+                            onAddRelative,
+                            onConnectPeople,
+                            renderSelectionCard,
 }: FamilyTreeCanvasProps) {
   const C = compactCards ? COMPACT_LAYOUT : DEFAULT_LAYOUT_CONSTANTS;
   const theme = useTheme();
@@ -578,7 +671,15 @@ function FamilyTreeCanvas({
   const restoredViewportKey = useRef<string | undefined>(undefined);
   const [searchFocusId, setSearchFocusId] = useState<string>();
   const [inspectedPersonId, setInspectedPersonId] = useState<string>();
-  const inspectPerson = useCallback((id?: string) => setInspectedPersonId(id), []);
+  const inspectClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inspectPerson = useCallback((id?: string) => {
+    if (inspectClearTimerRef.current !== null) clearTimeout(inspectClearTimerRef.current);
+    inspectClearTimerRef.current = null;
+    if (id) setInspectedPersonId(id);
+    else inspectClearTimerRef.current = setTimeout(() => setInspectedPersonId(undefined), 220);
+  }, []);
+  useEffect(() => () => { if (inspectClearTimerRef.current !== null) clearTimeout(inspectClearTimerRef.current); }, []);
+  const reducedMotion = useReducedMotion();
   // Refs that need to stay current inside gesture callbacks.
   const scaleRef = useRef(scale);
   const panRef = useRef(pan);
@@ -624,10 +725,40 @@ function FamilyTreeCanvas({
     requestAnimationFrame(() => recordMetric('tree.viewport.frame.ms', performance.now() - started));
   }, [commitViewportState]);
 
+  // One animation at a time drives the camera: a glide to a person, or momentum after a flick.
+  const cameraFrameRef = useRef<number | null>(null);
+  const stopCamera = useCallback(() => {
+    if (cameraFrameRef.current !== null) cancelAnimationFrame(cameraFrameRef.current);
+    cameraFrameRef.current = null;
+  }, []);
+  const animateViewportTo = useCallback((target: Viewport, vw: number, vh: number) => {
+    stopCamera();
+    if (reducedMotion || vw <= 0 || vh <= 0) {
+      scheduleViewportState(target.pan, target.scale);
+      return;
+    }
+    const from = { pan: panRef.current, scale: scaleRef.current };
+    const duration = cameraDuration(from, target, vw);
+    const started = performance.now();
+    const frame = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const next = interpolateViewport(from, target, progress, vw, vh);
+      scheduleViewportState(next.pan, next.scale);
+      if (progress < 1) {
+        cameraFrameRef.current = requestAnimationFrame(frame);
+      } else {
+        cameraFrameRef.current = null;
+        flushViewportState();
+      }
+    };
+    cameraFrameRef.current = requestAnimationFrame(frame);
+  }, [flushViewportState, reducedMotion, scheduleViewportState, stopCamera]);
+
   useEffect(() => () => {
     if (viewportCommitTimerRef.current !== null) {
       clearTimeout(viewportCommitTimerRef.current);
     }
+    if (cameraFrameRef.current !== null) cancelAnimationFrame(cameraFrameRef.current);
   }, []);
 
   // ---- Lineage filter ----
@@ -772,8 +903,44 @@ function FamilyTreeCanvas({
   );
   const allConnectors = useMemo(() => [...parentChildConnectors, ...spouseConnectors], [parentChildConnectors, spouseConnectors]);
   const activeInspectionId = inspectedPersonId ?? highlightedPersonId;
+  // "How are we related": the path draws one link at a time (all at once with reduced motion).
+  const [pathStep, setPathStep] = useState(Number.POSITIVE_INFINITY);
+  useEffect(() => {
+    if (!highlightedPathIds?.length || reducedMotion) {
+      setPathStep(Number.POSITIVE_INFINITY);
+      return;
+    }
+    let step = 0;
+    setPathStep(0);
+    const timer = setInterval(() => {
+      step += 1;
+      setPathStep(step);
+      if (step >= highlightedPathIds.length - 1) clearInterval(timer);
+    }, PATH_STEP_MS);
+    return () => clearInterval(timer);
+  }, [highlightedPathIds, reducedMotion]);
+  const drawnPathIds = useMemo(
+    () => highlightedPathIds?.slice(0, Math.min(highlightedPathIds.length, pathStep + 1)),
+    [highlightedPathIds, pathStep],
+  );
+  const pathSteps = useMemo(
+    () => (highlightedPathIds ? describePathSteps(highlightedPathIds, relationships) : []),
+    [highlightedPathIds, relationships],
+  );
+  const activeFamilyRoles = useMemo(
+    () => (activeInspectionId && !highlightedPathIds ? familyRoles(activeInspectionId, relationships) : null),
+    [activeInspectionId, highlightedPathIds, relationships],
+  );
+  const pendingConnectorKeys = useMemo(() => {
+    if (!pendingRelationshipPairs?.length) return null;
+    const keys = new Set<string>();
+    allConnectors.forEach((connector) => {
+      if (pendingRelationshipPairs.some(([a, b]) => connector.personIds?.includes(a) && connector.personIds?.includes(b))) keys.add(connector.key);
+    });
+    return keys;
+  }, [pendingRelationshipPairs, allConnectors]);
   const relatedPersonIds = useMemo(() => {
-    if (highlightedPathIds) return new Set(highlightedPathIds);
+    if (drawnPathIds) return new Set(drawnPathIds);
     if (!activeInspectionId) return null;
     const ids = new Set([activeInspectionId]);
     relationships.forEach((r) => {
@@ -784,7 +951,7 @@ function FamilyTreeCanvas({
       if (connector.personIds?.includes(activeInspectionId)) connector.personIds.forEach((id) => ids.add(id));
     });
     return ids;
-  }, [activeInspectionId, highlightedPathIds, relationships, allConnectors]);
+  }, [activeInspectionId, drawnPathIds, relationships, allConnectors]);
 
   const contentBounds = useMemo(() => {
     if (positionedPeople.length === 0) {
@@ -875,7 +1042,7 @@ function FamilyTreeCanvas({
     return clusterPeople[0]?.id ?? renderedPeople[0]?.id;
   }, [searchFocusId, initialFocusPersonId, ascendantRootPersonId, descendantRootPersonId, positionsByPersonId, clusterPeople, renderedPeople]);
 
-  const fitTo = useCallback((vw: number, vh: number, focusPersonId?: string, mode: 'inline' | 'fullscreen' = 'inline') => {
+  const fitTo = useCallback((vw: number, vh: number, focusPersonId?: string, mode: 'inline' | 'fullscreen' = 'inline', animate = false) => {
     if (vw <= 0 || vh <= 0) return;
     const padW = Math.max(120, vw - VIEWPORT_PADDING * 2);
     const padH = Math.max(120, vh - VIEWPORT_PADDING * 2);
@@ -899,8 +1066,10 @@ function FamilyTreeCanvas({
       x: vw / 2 / nextScale - targetCx,
       y: vh / 2 / nextScale - targetCy,
     };
-    scheduleViewportState(clampPanToViewport(nextPan, nextScale, vw, vh), nextScale);
-  }, [clampPanToViewport, contentBounds, positionsByPersonId, scheduleViewportState, C]);
+    const target = { pan: clampPanToViewport(nextPan, nextScale, vw, vh), scale: nextScale };
+    if (animate) animateViewportTo(target, vw, vh);
+    else scheduleViewportState(target.pan, target.scale);
+  }, [animateViewportTo, clampPanToViewport, contentBounds, positionsByPersonId, scheduleViewportState, C]);
 
   useEffect(() => {
     if (activeViewportSize.width <= 0 || activeViewportSize.height <= 0) return;
@@ -943,7 +1112,7 @@ function FamilyTreeCanvas({
   useEffect(() => {
     if (focusRequest && handledFocusRequest.current !== focusRequest.token && positionsByPersonId.has(focusRequest.personId) && activeViewportSize.width > 0) {
       handledFocusRequest.current = focusRequest.token;
-      fitTo(activeViewportSize.width, activeViewportSize.height, focusRequest.personId, isFullscreen ? 'fullscreen' : 'inline');
+      fitTo(activeViewportSize.width, activeViewportSize.height, focusRequest.personId, isFullscreen ? 'fullscreen' : 'inline', true);
     }
   }, [focusRequest, positionsByPersonId, activeViewportSize.width, activeViewportSize.height, fitTo, isFullscreen]);
 
@@ -955,13 +1124,14 @@ function FamilyTreeCanvas({
     const p0 = panRef.current;
     const ns = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale));
     if (ns === s0) return;
+    stopCamera();
     // Canvas point currently under focal:
     const cx = focalX / s0 - p0.x;
     const cy = focalY / s0 - p0.y;
     // Solve so the same canvas point lands at the same focal after scale change:
     const np = { x: focalX / ns - cx, y: focalY / ns - cy };
     scheduleViewportState(clampPanToViewport(np, ns, activeViewportSize.width, activeViewportSize.height), ns);
-  }, [activeViewportSize.height, activeViewportSize.width, clampPanToViewport, scheduleViewportState]);
+  }, [activeViewportSize.height, activeViewportSize.width, clampPanToViewport, scheduleViewportState, stopCamera]);
 
   const zoomBy = useCallback((delta: number) => {
     const vw = (isFullscreen ? fullscreenViewportSize : inlineViewportSize).width;
@@ -980,6 +1150,7 @@ function FamilyTreeCanvas({
     const ne = e?.nativeEvent ?? e;
     e?.preventDefault?.();
     e?.stopPropagation?.();
+    stopCamera();
     const dx = Number(ne?.deltaX ?? 0);
     const dy = Number(ne?.deltaY ?? 0);
     if (ne?.ctrlKey || ne?.metaKey) {
@@ -995,7 +1166,7 @@ function FamilyTreeCanvas({
       }, scaleRef.current, activeViewportSize.width, activeViewportSize.height, CONTENT_BOUNDARY_PADDING),
       scaleRef.current,
     );
-  }, [activeViewportSize.width, activeViewportSize.height, clampPanToViewport, scheduleViewportState, zoomAt]);
+  }, [activeViewportSize.width, activeViewportSize.height, clampPanToViewport, scheduleViewportState, stopCamera, zoomAt]);
 
   // ---- Pan + pinch via PanResponder (mobile + web touch) ----
   const gestureMovedRef = useRef(false);
@@ -1017,19 +1188,23 @@ function FamilyTreeCanvas({
     };
   };
 
+  const connectDragActiveRef = useRef(false);
   const panResponder = useMemo(
     () => PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onStartShouldSetPanResponderCapture: () => false,
       onMoveShouldSetPanResponder: (e, g: PanResponderGestureState) => {
+        if (connectDragActiveRef.current) return false;
         if (e.nativeEvent.touches.length >= 2) return true;
         return Math.hypot(g.dx, g.dy) > DRAG_ACTIVATION_DISTANCE;
       },
       onMoveShouldSetPanResponderCapture: (e, g) => {
+        if (connectDragActiveRef.current) return false;
         if (e.nativeEvent.touches.length >= 2) return true;
         return Math.hypot(g.dx, g.dy) > DRAG_ACTIVATION_DISTANCE;
       },
       onPanResponderGrant: (e) => {
+        stopCamera();
         gestureMovedRef.current = false;
         dragStartPanRef.current = panRef.current;
         if (e.nativeEvent.touches.length >= 2) {
@@ -1072,9 +1247,35 @@ function FamilyTreeCanvas({
           scaleRef.current,
         );
       },
-      onPanResponderRelease: () => {
+      onPanResponderRelease: (_e, g) => {
+        const wasPinch = pinchStateRef.current !== null;
         pinchStateRef.current = null;
         flushViewportState();
+        const velocity = { x: g.vx, y: g.vy };
+        if (wasPinch || reducedMotion || !gestureMovedRef.current || !shouldGlide(velocity)) return;
+        // Keep gliding after a flick, slowing down until it stops or meets the edge.
+        let current = velocity;
+        let last = performance.now();
+        const frame = (now: number) => {
+          const step = momentumStep(current, Math.min(48, now - last));
+          last = now;
+          current = step.velocity;
+          const scaleNow = scaleRef.current;
+          const next = clampPanToViewport({
+            x: panRef.current.x + step.delta.x / scaleNow,
+            y: panRef.current.y + step.delta.y / scaleNow,
+          }, scaleNow, activeViewportSize.width, activeViewportSize.height, CONTENT_BOUNDARY_PADDING);
+          const stuck = next.x === panRef.current.x && next.y === panRef.current.y;
+          scheduleViewportState(next, scaleNow);
+          if (step.done || stuck) {
+            cameraFrameRef.current = null;
+            flushViewportState();
+          } else {
+            cameraFrameRef.current = requestAnimationFrame(frame);
+          }
+        };
+        stopCamera();
+        cameraFrameRef.current = requestAnimationFrame(frame);
       },
       onPanResponderTerminate: () => {
         pinchStateRef.current = null;
@@ -1082,8 +1283,73 @@ function FamilyTreeCanvas({
       },
       onPanResponderTerminationRequest: () => false,
     }),
-    [activeViewportSize.height, activeViewportSize.width, clampPanToViewport, flushViewportState, scheduleViewportState, zoomAt],
+    [activeViewportSize.height, activeViewportSize.width, clampPanToViewport, flushViewportState, reducedMotion, scheduleViewportState, stopCamera, zoomAt],
   );
+
+  // ---- Drag to connect (web) ----
+  // Press the link handle on a person, drag onto someone else, then choose how they are related.
+  const viewportElementRefs = useRef<{ inline: View | null; fullscreen: View | null }>({ inline: null, fullscreen: null });
+  const [connectDrag, setConnectDrag] = useState<{ fromId: string; x: number; y: number; overId?: string } | null>(null);
+  const [connectMenu, setConnectMenu] = useState<{ fromId: string; targetId: string; left: number; top: number; busy?: boolean; error?: string } | null>(null);
+  const personAtCanvasPoint = useCallback((point: { x: number; y: number }) => positionedPeople.find(({ x, y }) => (
+    point.x >= x && point.x <= x + C.NODE_WIDTH && point.y >= y && point.y <= y + C.NODE_HEIGHT
+  ))?.person.id, [C, positionedPeople]);
+  const startConnectDrag = useCallback((fromId: string, event: any) => {
+    if (Platform.OS !== 'web' || !onConnectPeople) return;
+    const element = viewportElementRefs.current[isFullscreen ? 'fullscreen' : 'inline'] as unknown as HTMLElement | null;
+    if (!element?.getBoundingClientRect) return;
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    stopCamera();
+    connectDragActiveRef.current = true;
+    setConnectMenu(null);
+    const toCanvas = (clientX: number, clientY: number) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        screen: { x: clientX - rect.left, y: clientY - rect.top },
+        canvas: { x: (clientX - rect.left) / scaleRef.current - panRef.current.x, y: (clientY - rect.top) / scaleRef.current - panRef.current.y },
+      };
+    };
+    let lastOver: string | undefined;
+    const move = (pointer: PointerEvent) => {
+      const { canvas } = toCanvas(pointer.clientX, pointer.clientY);
+      const over = personAtCanvasPoint(canvas);
+      const overId = over && over !== fromId ? over : undefined;
+      if (overId && overId !== lastOver) hapticSelection();
+      lastOver = overId;
+      setConnectDrag({ fromId, ...canvas, overId });
+    };
+    const up = (pointer: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      connectDragActiveRef.current = false;
+      setConnectDrag(null);
+      const { canvas, screen } = toCanvas(pointer.clientX, pointer.clientY);
+      const targetId = personAtCanvasPoint(canvas);
+      if (!targetId || targetId === fromId) return;
+      const rect = element.getBoundingClientRect();
+      setConnectMenu({
+        fromId,
+        targetId,
+        left: Math.max(8, Math.min(screen.x, rect.width - 288)),
+        top: Math.max(8, Math.min(screen.y, rect.height - 230)),
+      });
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    const start = toCanvas(event?.clientX ?? 0, event?.clientY ?? 0);
+    setConnectDrag({ fromId, ...start.canvas });
+  }, [isFullscreen, onConnectPeople, personAtCanvasPoint, stopCamera]);
+  const chooseConnection = useCallback(async (choice: 'parent' | 'child' | 'partner') => {
+    if (!connectMenu || !onConnectPeople) return;
+    setConnectMenu({ ...connectMenu, busy: true, error: undefined });
+    try {
+      await onConnectPeople(connectionFromDrop(connectMenu.fromId, connectMenu.targetId, choice));
+      setConnectMenu(null);
+    } catch (error) {
+      setConnectMenu({ ...connectMenu, busy: false, error: error instanceof Error ? error.message : String(error) });
+    }
+  }, [connectMenu, onConnectPeople]);
 
   // ---- Viewport culling ----
   // Compute the visible canvas-space rect to skip off-screen nodes/connectors.
@@ -1164,7 +1430,7 @@ function FamilyTreeCanvas({
     setSearchFocusId(person.id);
     changeSearchQuery('');
     setSearchExpanded(false);
-    if (positionsByPersonId.has(person.id)) fitTo(activeViewportSize.width, activeViewportSize.height, person.id, mode);
+    if (positionsByPersonId.has(person.id)) fitTo(activeViewportSize.width, activeViewportSize.height, person.id, mode, true);
   };
 
   const openToolsDialog = (mode: 'inline' | 'fullscreen') => {
@@ -1190,7 +1456,7 @@ function FamilyTreeCanvas({
       }}>{t(K.ui.findMeInTheTree)}</Button> : null}
       <Button mode="outlined" icon="fit-to-screen-outline" onPress={() => {
         setToolsVisibleFor(null);
-        fitTo(activeViewportSize.width, activeViewportSize.height, undefined, mode);
+        fitTo(activeViewportSize.width, activeViewportSize.height, undefined, mode, true);
       }}>{t(K.ui.fitTreeToScreen)}</Button>
       {allowFullscreen ? <Button mode="outlined" icon={mode === 'fullscreen' ? 'fullscreen-exit' : 'fullscreen'} onPress={() => {
         setToolsVisibleFor(null);
@@ -1304,7 +1570,7 @@ function FamilyTreeCanvas({
       const centerX = contentBounds.minX + (locationX - 6) / mapScaleX;
       const centerY = contentBounds.minY + (locationY - 6) / mapScaleY;
       const nextPan = { x: -(centerX - viewWidth / 2), y: -(centerY - viewHeight / 2) };
-      scheduleViewportState(clampPanToViewport(nextPan, scale, vw, vh), scale);
+      animateViewportTo({ pan: clampPanToViewport(nextPan, scale, vw, vh), scale }, vw, vh);
     };
     return (
       <Pressable
@@ -1346,6 +1612,49 @@ function FamilyTreeCanvas({
     );
   };
 
+  // The selected person's card sits beside them on wide screens and docks to the bottom on phones.
+  const renderSelectionOverlay = () => {
+    if (!renderSelectionCard || !highlightedPersonId || highlightedPathIds || connectDrag) return null;
+    const position = positionsByPersonId.get(highlightedPersonId);
+    const person = renderedPeopleById.get(highlightedPersonId);
+    const { width: vw, height: vh } = activeViewportSize;
+    if (!position || !person || vw <= 0) return null;
+    const docked = vw < 640;
+    if (docked) {
+      return <View pointerEvents="box-none" style={[styles.selectionCardDocked]}>{renderSelectionCard(person, { docked })}</View>;
+    }
+    const left = (position.x + pan.x) * scale;
+    const top = (position.y + pan.y) * scale;
+    const right = left + C.NODE_WIDTH * scale;
+    const roomRight = vw - right - 24;
+    const cardLeft = roomRight >= SELECTION_CARD_WIDTH ? right + 24 + (onAddRelative ? 112 * scale : 0) : left - SELECTION_CARD_WIDTH - 24;
+    if (cardLeft + SELECTION_CARD_WIDTH < 0 || cardLeft > vw || top > vh || top + C.NODE_HEIGHT * scale < 0) return null;
+    return (
+      <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 5, width: SELECTION_CARD_WIDTH, left: Math.max(8, Math.min(vw - SELECTION_CARD_WIDTH - 8, cardLeft)), top: Math.max(64, Math.min(vh - 300, top)) }}>
+        {renderSelectionCard(person, { docked })}
+      </View>
+    );
+  };
+
+  const renderConnectMenu = () => {
+    if (!connectMenu) return null;
+    const from = renderedPeopleById.get(connectMenu.fromId);
+    const target = renderedPeopleById.get(connectMenu.targetId);
+    if (!from || !target) return null;
+    return (
+      <View style={[styles.connectMenu, { left: connectMenu.left, top: connectMenu.top, backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]} accessibilityRole="menu">
+        <Text variant="titleSmall">{t(K.treeInteract.connectTitle, { from: formatPersonName(from), to: formatPersonName(target) })}</Text>
+        {(['parent', 'child', 'partner'] as const).map((choice) => (
+          <Button key={choice} mode="contained-tonal" compact disabled={connectMenu.busy} onPress={() => { void chooseConnection(choice); }}>
+            {t(choice === 'parent' ? K.treeInteract.connectAsParent : choice === 'child' ? K.treeInteract.connectAsChild : K.treeInteract.connectAsPartner, { to: formatPersonName(target), from: formatPersonName(from) })}
+          </Button>
+        ))}
+        {connectMenu.error ? <Text variant="bodySmall" style={{ color: theme.colors.error }}>{connectMenu.error}</Text> : null}
+        <Button compact disabled={connectMenu.busy} onPress={() => setConnectMenu(null)}>{t(K.common.cancel)}</Button>
+      </View>
+    );
+  };
+
   const renderViewport = (mode: 'inline' | 'fullscreen', viewportStyle?: object) => (
       <View
           {...panResponder.panHandlers}
@@ -1361,6 +1670,7 @@ function FamilyTreeCanvas({
             viewportStyle,
           ]}
           onLayout={mode === 'fullscreen' ? onLayoutFullscreen : onLayoutInline}
+          ref={(element: View | null) => { viewportElementRefs.current[mode] = element; }}
       >
         {/* The transformed canvas — nodes are Pressables so tap hit-testing
           uses the platform's transform-aware hit pipeline. */}
@@ -1385,19 +1695,19 @@ function FamilyTreeCanvas({
               pointerEvents="none"
           >
             {[...visibleConnectors].sort((a, b) => {
-              const active = (c: typeof a) => highlightedPathIds ? connectorOnPath(c.personIds, highlightedPathIds) : !!activeInspectionId && !!c.personIds?.includes(activeInspectionId);
+              const active = (c: typeof a) => drawnPathIds ? connectorOnPath(c.personIds, drawnPathIds) : !!activeInspectionId && !!c.personIds?.includes(activeInspectionId);
               return Number(active(a)) - Number(active(b));
             }).map((c) => (
                 <React.Fragment key={c.key}>
                   <Path
-                      d={(highlightedPathIds ? connectorOnPath(c.personIds, highlightedPathIds) : activeInspectionId && c.personIds?.includes(activeInspectionId)) ? c.highlightedD ?? c.d : c.d}
+                      d={(drawnPathIds ? connectorOnPath(c.personIds, drawnPathIds) : activeInspectionId && c.personIds?.includes(activeInspectionId)) ? c.highlightedD ?? c.d : c.d}
                       fill="none"
                       stroke={c.stroke}
-                      strokeWidth={c.strokeWidth + (highlightedPathIds && connectorOnPath(c.personIds, highlightedPathIds) ? 2 : activeInspectionId && c.personIds?.includes(activeInspectionId) ? 1.5 : 0)}
-                      opacity={highlightedPathIds ? (connectorOnPath(c.personIds, highlightedPathIds) ? 1 : 0.12) : !activeInspectionId || c.personIds?.includes(activeInspectionId) ? 1 : 0.18}
+                      strokeWidth={c.strokeWidth + (drawnPathIds && connectorOnPath(c.personIds, drawnPathIds) ? 2 : activeInspectionId && c.personIds?.includes(activeInspectionId) ? 1.5 : 0)}
+                      opacity={(drawnPathIds ? (connectorOnPath(c.personIds, drawnPathIds) ? 1 : 0.12) : !activeInspectionId || c.personIds?.includes(activeInspectionId) ? 1 : 0.18) * (pendingConnectorKeys?.has(c.key) ? 0.75 : 1)}
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      {...(c.dashArray ? { strokeDasharray: c.dashArray } : {})}
+                      {...(pendingConnectorKeys?.has(c.key) ? { strokeDasharray: '7,6' } : c.dashArray ? { strokeDasharray: c.dashArray } : {})}
                   />
                   {!isLargeTreeMode && c.label && c.labelPosition ? (
                     <SvgText
@@ -1413,6 +1723,12 @@ function FamilyTreeCanvas({
                   ) : null}
                 </React.Fragment>
             ))}
+            {connectDrag && positionsByPersonId.get(connectDrag.fromId) ? (() => {
+              const from = positionsByPersonId.get(connectDrag.fromId)!;
+              const x1 = from.x + C.NODE_WIDTH / 2;
+              const y1 = from.y + C.NODE_HEIGHT / 2;
+              return <Path d={`M ${x1} ${y1} L ${connectDrag.x} ${connectDrag.y}`} stroke={theme.colors.primary} strokeWidth={3 / Math.max(0.4, scale)} strokeDasharray="8,6" strokeLinecap="round" fill="none" />;
+            })() : null}
           </Svg>
 
           {visiblePeople.map(({ person, x, y }) => {
@@ -1448,11 +1764,39 @@ function FamilyTreeCanvas({
                     isDimmed={!!relatedPersonIds && !relatedPersonIds.has(person.id)}
                     onInspect={inspectPerson}
                     onPress={handlePersonPress}
+                    pendingState={pendingPersonStates?.get(person.id)}
+                    familyRole={activeFamilyRoles?.get(person.id)}
+                    addSlots={onAddRelative && !connectDrag && !highlightedPathIds && activeInspectionId === person.id && pendingPersonStates?.get(person.id) !== 'pending-remove'
+                      ? missingRelativeSlots(person.id, relationships).filter((slot) => slot !== 'parent' || !hiddenParents?.get(person.id)?.length)
+                      : undefined}
+                    onAddSlot={onAddRelative}
+                    showConnectHandle={Platform.OS === 'web' && !!onConnectPeople && !connectDrag && !highlightedPathIds && activeInspectionId === person.id}
+                    onConnectStart={startConnectDrag}
+                    isDropTarget={connectDrag?.overId === person.id}
                 />
+            );
+          })}
+          {pathSteps.map((step, index) => {
+            if (index >= pathStep) return null;
+            const from = positionsByPersonId.get(step.fromId);
+            const to = positionsByPersonId.get(step.toId);
+            if (!from || !to) return null;
+            return (
+              <View key={`path-step-${index}`} pointerEvents="none" style={[styles.pathStepLabel, {
+                left: (from.x + to.x) / 2 + C.NODE_WIDTH / 2 - 60,
+                top: (from.y + to.y) / 2 + C.NODE_HEIGHT / 2 - 14,
+                backgroundColor: theme.colors.primary,
+              }]}>
+                <Text variant="labelMedium" numberOfLines={1} style={{ color: theme.colors.onPrimary, fontWeight: '700' }}>
+                  {`${index + 1}. ${t(PATH_STEP_KEYS[step.kind])}`}
+                </Text>
+              </View>
             );
           })}
         </Animated.View>
 
+        {renderSelectionOverlay()}
+        {renderConnectMenu()}
         {renderGenerationLabels()}
         {renderMinimap()}
         {floatingControls ? renderFloatingControls(mode) : null}
@@ -1468,7 +1812,7 @@ function FamilyTreeCanvas({
                 <Chip compact icon="magnify-minus">{scale.toFixed(2)}x</Chip>
                 <Button compact accessibilityLabel={t(K.ui.zoomOut)} mode="outlined" onPress={() => zoomBy(-0.15)}>-</Button>
                 <Button compact accessibilityLabel={t(K.ui.zoomIn)} mode="outlined" onPress={() => zoomBy(0.15)}>+</Button>
-                <Button compact mode="outlined" onPress={() => fitTo(activeViewportSize.width, activeViewportSize.height)}>{t(K.ui.fitTreeToScreen)}</Button>
+                <Button compact mode="outlined" onPress={() => fitTo(activeViewportSize.width, activeViewportSize.height, undefined, 'inline', true)}>{t(K.ui.fitTreeToScreen)}</Button>
                 <IconButton icon="vector-line" accessibilityLabel={t(K.ui.relationshipLines)} onPress={() => setLineOptionsVisible(true)} />
                 {allowFullscreen ? <Button compact mode="contained-tonal" icon="fullscreen" onPress={() => setIsFullscreen(true)}>{t(K.common.fullscreen)}</Button> : null}
               </View>

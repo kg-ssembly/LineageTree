@@ -37,6 +37,8 @@ import {
 import {
   buildSelfPersonInitialValues,
   createPersonFromFormSubmission,
+  connectPeopleOnTree,
+  quickAddRelativeSubmission,
   findConnectedTreeForSurname,
   findMaidenTreeCandidates
 } from '../tree-screen-helpers';
@@ -967,6 +969,15 @@ export function useMainScreenController({ navigation }: Props) {
     })();
   }, [handleAddPersonEntrySelection, handleMaidenParentSelectionAttempt]);
 
+  // "+" on the tree: a name is enough; the usual create flow keeps validation and approvals.
+  const onQuickAddRelative = useCallback(async (mode: PendingRelationshipMode, relatedPerson: PersonRecord, name: { firstName: string; lastName: string }) => {
+    await createPersonFromPayload(quickAddRelativeSubmission(mode, relatedPerson.id, name));
+  }, [createPersonFromPayload]);
+
+  const onConnectPeople = useCallback((connection: { type: 'parent-child' | 'spouse'; fromPersonId: string; toPersonId: string }) => connectPeopleOnTree({
+    userId: user?.id, selectedTree, people, relationships, addParentChildRelationship, addSpouseRelationship,
+  }, connection), [addParentChildRelationship, addSpouseRelationship, people, relationships, selectedTree, user?.id]);
+
   const handleAddFirstFamilyMember = useCallback(() => {
     setAddPersonChooserVisible(false);
     openCreatePersonDialog();
@@ -1391,6 +1402,8 @@ export function useMainScreenController({ navigation }: Props) {
       openPersonProfile,
       onOpenAddPerson,
       onOpenAddPersonForRelationship,
+      onQuickAddRelative,
+      onConnectPeople,
       onOpenRelationshipDialog,
       onOpenPersonQuickActions,
       onOpenCollaboratorDialog,
@@ -1483,6 +1496,8 @@ export function useMainScreenController({ navigation }: Props) {
       onMarkNotificationSeen,
     onOpenAddPerson,
     onOpenAddPersonForRelationship,
+    onQuickAddRelative,
+    onConnectPeople,
     onOpenAddSelf,
     onOpenCollaboratorDialog,
     onOpenPersonQuickActions,

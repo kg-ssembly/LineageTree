@@ -62,6 +62,10 @@ export interface SharedTabProps {
   onOpenAddPerson: (source?: 'members') => void;
   onOpenAddPersonForRelationship: (mode: PendingRelationshipMode, relatedPerson: PersonRecord) => void;
   onOpenRelationshipDialog: () => void;
+  /** Adds a relative from the tree's "+" card with just a name. */
+  onQuickAddRelative: (mode: PendingRelationshipMode, relatedPerson: PersonRecord, name: { firstName: string; lastName: string }) => Promise<void>;
+  /** Connects two people dragged together on the tree. Throws with a readable reason when the link is not allowed. */
+  onConnectPeople: (connection: { type: 'parent-child' | 'spouse'; fromPersonId: string; toPersonId: string }) => Promise<void>;
   onOpenPersonQuickActions: (person: PersonRecord, treeActions?: TreePersonActions) => void;
   onOpenCollaboratorDialog: () => void;
   onOpenAddSelf: () => void;

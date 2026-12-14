@@ -48,6 +48,8 @@ import {
 import {
   buildSelfPersonInitialValues,
   createPersonFromFormSubmission,
+  connectPeopleOnTree,
+  quickAddRelativeSubmission,
   findConnectedTreeForSurname,
   findMaidenTreeCandidates,
   type MaidenTreeSuggestionCandidate,
@@ -877,6 +879,15 @@ export default function TreeDetailScreen({ navigation, route }: Props) {
       }],
     );
   }, [openCreatePersonDialog]);
+  // "+" on the tree: a name is enough; the usual create flow keeps validation and approvals.
+  const onQuickAddRelative = useCallback(async (mode: PendingRelationshipMode, relatedPerson: PersonRecord, name: { firstName: string; lastName: string }) => {
+    await createPersonFromPayload(quickAddRelativeSubmission(mode, relatedPerson.id, name));
+  }, [createPersonFromPayload]);
+
+  const onConnectPeople = useCallback((connection: { type: 'parent-child' | 'spouse'; fromPersonId: string; toPersonId: string }) => connectPeopleOnTree({
+    userId: user?.id, selectedTree, people, relationships, addParentChildRelationship, addSpouseRelationship,
+  }, connection), [addParentChildRelationship, addSpouseRelationship, people, relationships, selectedTree, user?.id]);
+
   const onOpenAddPersonForRelationship = useCallback((mode: PendingRelationshipMode, relatedPerson: PersonRecord) => {
     void (async () => {
       if (await handleMaidenParentSelectionAttempt(mode, relatedPerson)) {
@@ -1060,6 +1071,8 @@ export default function TreeDetailScreen({ navigation, route }: Props) {
       openPersonProfile,
       onOpenAddPerson,
       onOpenAddPersonForRelationship,
+      onQuickAddRelative,
+      onConnectPeople,
       onOpenRelationshipDialog,
       onOpenPersonQuickActions,
       onOpenCollaboratorDialog,
@@ -1107,7 +1120,7 @@ export default function TreeDetailScreen({ navigation, route }: Props) {
     user?.id, currentUserLabel, currentAssignedPerson, currentSelfAssignmentSuggestions,
     followUpTreePromptsPending, availableSelfLinkPeople, notifications, notificationActivityStates, assignedPersonByUserId, assignedUserIdByPersonId, mutating, loadingTreeData,
     ensureTreeAuxiliaryData,
-    openConfirm, openPersonProfile, onOpenAddPerson, onOpenAddPersonForRelationship, onOpenRelationshipDialog, onOpenPersonQuickActions,
+    openConfirm, openPersonProfile, onOpenAddPerson, onOpenAddPersonForRelationship, onQuickAddRelative, onConnectPeople, onOpenRelationshipDialog, onOpenPersonQuickActions,
     onOpenCollaboratorDialog, onOpenAddSelf, onEditPerson, onDeletePerson, onRemoveCollaborator,
     handleAssignPersonToUser, handleClearSelfAssignment, onApproveApprovalRequest, onRejectApprovalRequest,
     onSetTreeDiscoverability, onSetApprovalWindowHours, onSetTreeKinshipSystem, onSetSurnameVariantGroups, onCreateMergeRequest, onSendMergeInvite, onRespondToMergeInvite, onRequestTreeAccess, onRequestTreeAccessByIdentifier, onRespondToTreeAccessRequest, onSearchDiscoverableTrees, onSearchDiscoverableTreesByUsername, onMarkNotificationSeen, onMarkNotificationOpened, onMarkNotificationActivityActioned, onDeleteNotification, onDeleteNotificationActivity, onDeleteAllNotifications, onLoadTreeMergePreview,

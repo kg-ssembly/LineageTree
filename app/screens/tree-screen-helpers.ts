@@ -281,3 +281,59 @@ export async function createPersonFromFormSubmission(
   }
 
 }
+
+/** The form submission behind the tree's "+" card: a name and one relationship, nothing else. */
+export function quickAddRelativeSubmission(
+  mode: PendingRelationshipSubmission['mode'],
+  relatedPersonId: string,
+  name: { firstName: string; lastName: string },
+): PersonFormSubmission {
+  return {
+    firstName: name.firstName.trim(),
+    lastName: name.lastName.trim(),
+    birthDate: '',
+    deathDate: '',
+    gender: 'unspecified',
+    notes: '',
+    lifeEvents: [],
+    existingPhotos: [],
+    removedPhotos: [],
+    newPhotoUris: [],
+    pendingRelationships: [{
+      mode,
+      relatedPersonId,
+      parentChildKind: mode === 'spouse-of' ? undefined : DEFAULT_PARENT_CHILD_RELATIONSHIP_KIND,
+      relationshipStatus: mode === 'spouse-of' ? DEFAULT_SPOUSE_RELATIONSHIP_STATUS : undefined,
+    }],
+  };
+}
+
+/** Links two people dragged together on the tree, checked like the relationship dialog. */
+export async function connectPeopleOnTree(
+  deps: {
+    userId?: string;
+    selectedTree: FamilyTree | null;
+    people: PersonRecord[];
+    relationships: RelationshipRecord[];
+    addParentChildRelationship: (ownerId: string, treeId: string, parentId: string, childId: string, kind?: ParentChildRelationshipKind) => Promise<void>;
+    addSpouseRelationship: (ownerId: string, treeId: string, personAId: string, personBId: string, status?: SpouseRelationshipStatus) => Promise<void>;
+  },
+  connection: { type: 'parent-child' | 'spouse'; fromPersonId: string; toPersonId: string },
+) {
+  if (!deps.userId || !deps.selectedTree) return;
+  const feedback = getRelationshipValidationFeedback({
+    people: deps.people,
+    relationships: deps.relationships,
+    type: connection.type,
+    fromPersonId: connection.fromPersonId,
+    toPersonId: connection.toPersonId,
+    parentChildKind: connection.type === 'parent-child' ? DEFAULT_PARENT_CHILD_RELATIONSHIP_KIND : undefined,
+    relationshipStatus: connection.type === 'spouse' ? DEFAULT_SPOUSE_RELATIONSHIP_STATUS : undefined,
+  });
+  if (feedback.errors[0]) throw new Error(feedback.errors[0]);
+  if (connection.type === 'spouse') {
+    await deps.addSpouseRelationship(deps.userId, deps.selectedTree.id, connection.fromPersonId, connection.toPersonId, DEFAULT_SPOUSE_RELATIONSHIP_STATUS);
+  } else {
+    await deps.addParentChildRelationship(deps.userId, deps.selectedTree.id, connection.fromPersonId, connection.toPersonId, DEFAULT_PARENT_CHILD_RELATIONSHIP_KIND);
+  }
+}
