@@ -1,296 +1,45 @@
-import { canEditTreeContent } from '../../../../components/dto/tree';
 import { canUserReviewApprovalRequest } from '../../../../components/dto/approval';
 import { FamilyWelcome } from './family-welcome';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
-import { ActivityIndicator, Button, Chip, Icon, IconButton, Text, useTheme } from 'react-native-paper';
-import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, FloatingSnackbar, GlobalStyles, HorizontalTabStrip, InfoDialog, Reveal, ScreenBackground, SectionCard, SharedLoader, SuggestionList, TabStripCard, type SuggestionActionTarget } from '../../../../components';
+import { ActivityIndicator, Button, Text, useTheme } from 'react-native-paper';
+import { FloatingSnackbar, GlobalStyles, HorizontalTabStrip, InfoDialog, Reveal, ScreenBackground, SectionCard, SharedLoader, TabStripCard } from '../../../../components';
 import type { MainTabParamList } from '../../../../components/dto/navigation';
-import { getThemeChrome } from '../../../../constants/styles';
 import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import { formatPersonName } from '../../../../components/person-formatting';
 import { getActivityNotificationCount } from '../shared';
 import type { SharedTabProps } from '../shared';
 import { FamilyHighlightsPanel } from '../tree-settings/family-highlights-panel';
-import { buildMissingDetailSuggestionForPerson, buildTreeSuggestions } from '../../profile-shared/suggestions';
+import { buildMissingDetailSuggestionForPerson } from '../../profile-shared/suggestions';
+import {
+  buildDashboardTasks,
+  resolveDashboardSuggestionAction,
+  type DashboardBundle,
+  type DashboardLens,
+  type DashboardSectionKey,
+  type DashboardSuggestionActionContext,
+  type DashboardTabKey,
+  type HeroAction,
+  type HeroAttentionCallout,
+  type MissingMemberDetail,
+  type OverviewPriorityItem,
+  type SetupStep,
+} from './dashboard-model';
+import { useDashboardActivity } from './hooks/use-dashboard-activity';
+import { useDashboardPrompts } from './hooks/use-dashboard-prompts';
+import { useDashboardVisit } from './hooks/use-dashboard-visit';
+import { TreeProgressPanel } from './sections/tree-progress-panel';
+import { SetupChecklistCard, type SetupChecklistItem } from './sections/setup-checklist-card';
+import type { NextStepInfo } from './sections/coming-up-card';
 
 const styles = GlobalStyles.treeDetail;
 const profileStyles = GlobalStyles.personProfile;
-const DASHBOARD_PROMPTS_STORAGE_KEY = 'lineagetree-dashboard-hidden-prompts';
-const DASHBOARD_LAST_VISIT_STORAGE_KEY = 'lineagetree-dashboard-last-visit';
-
-
-type SetupStep = {
-  id: string;
-  title: string;
-  description: string;
-  done: boolean;
-  action: () => void;
-};
-
-type DashboardSectionKey = 'since-last-visit' | 'keep-building' | 'family-highlights';
-type DashboardLens = 'focus' | 'activity';
-type DashboardTabKey = 'overview' | 'highlights' | 'activity';
-
-type ActivityAttentionItem = {
-  id: string;
-  title: string;
-  description: string;
-  createdAt: string;
-  actionKey: 'activity-feed' | 'approvals' | 'merge-reviews';
-};
-
-type HeroAction = {
-  label: string;
-  description: string;
-  action: () => void;
-  buttonLabel?: string;
-  taskId?: string;
-};
-
-type HeroAttentionCallout = {
-  title: string;
-  description: string;
-  action: () => void;
-  buttonLabel: string;
-};
-
-type DashboardBundle = {
-  id: 'story' | 'tree';
-  title: string;
-  description: string;
-  actionLabel: string;
-  remainingCount: number;
-  action: () => void;
-};
-
-type MissingMemberDetail = {
-  personId: string;
-  name: string;
-  summary: string;
-  score: number;
-  action: () => void;
-};
-
-type OverviewPriorityItem = {
-  id: string;
-  title: string;
-  description: string;
-  actionLabel: string;
-  action: () => void;
-  tone: 'default' | 'attention';
-};
-
-const localStyles = StyleSheet.create({
-  strengthCard: {
-    marginTop: 6,
-    borderRadius: 28,
-    padding: 20,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  strengthEyebrow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  strengthIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  strengthTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    flexWrap: 'wrap',
-    gap: 16,
-  },
-  strengthCopy: {
-    flex: 1,
-    minWidth: 220,
-  },
-  strengthMetricWrap: {
-    minWidth: 84,
-    alignItems: 'flex-end',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 18,
-  },
-  strengthProgressTrack: {
-    height: 10,
-    borderRadius: 999,
-    overflow: 'hidden',
-    marginTop: 14,
-  },
-  strengthProgressFill: {
-    height: '100%',
-    borderRadius: 999,
-  },
-  strengthChipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 14,
-  },
-  strengthStatsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 14,
-  },
-  strengthStatCard: {
-    minWidth: 110,
-    flexGrow: 1,
-    flexBasis: 110,
-    borderRadius: 22,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 4,
-  },
-  strengthSummaryCard: {
-    marginTop: 14,
-    borderRadius: 22,
-    padding: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  actionPanel: {
-    marginTop: 14,
-    borderRadius: 22,
-    padding: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  actionPanelHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
-  },
-  actionPanelBody: {
-    marginTop: 10,
-    gap: 10,
-  },
-  actionItem: {
-    borderRadius: 18,
-    padding: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  actionItemRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  actionItemCopy: {
-    flex: 1,
-  },
-});
-
-type DashboardSuggestionActionContext = Pick<
-  SharedTabProps,
-  'onEditPerson' | 'openPersonProfile' | 'onOpenAddPersonForRelationship' | 'onOpenAddPerson' | 'onOpenAddSelf' | 'onOpenRelationshipDialog'
-> & {
-  peopleById: Map<string, SharedTabProps['people'][number]>;
-};
-
-type DashboardCardProps = {
-  children: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
-  backgroundColor: string;
-  borderColor: string;
-};
-
-function DashboardMetricCard({ children, style, backgroundColor, borderColor }: DashboardCardProps) {
-  return (
-    <SectionCard
-      nested
-      elevation={0}
-      backgroundColor={backgroundColor}
-      style={[styles.dashboardMetricCard, { borderColor }, style]}
-    >
-      {children}
-    </SectionCard>
-  );
-}
-
-function resolveDashboardSuggestionAction(
-  target: SuggestionActionTarget,
-  context: DashboardSuggestionActionContext,
-) {
-  switch (target.kind) {
-    case 'edit-profile': {
-      const person = context.peopleById.get(target.personId);
-      return person ? () => context.onEditPerson(person) : () => undefined;
-    }
-    case 'open-profile': {
-      const person = context.peopleById.get(target.personId);
-      return person
-        ? () => context.openPersonProfile(person, {
-          initialTab: target.initialTab,
-          initialMemorySectionTab: target.initialMemorySectionTab,
-        })
-        : () => undefined;
-    }
-    case 'add-relationship': {
-      const person = context.peopleById.get(target.personId);
-      return person ? () => context.openPersonProfile(person, { initialTab: 'relationships' }) : () => undefined;
-    }
-    case 'add-relative': {
-      const person = context.peopleById.get(target.personId);
-      return person ? () => context.onOpenAddPersonForRelationship(target.mode, person) : () => undefined;
-    }
-    case 'add-person':
-      return context.onOpenAddPerson;
-    case 'add-self':
-      return context.onOpenAddSelf;
-    default:
-      return context.onOpenRelationshipDialog;
-  }
-}
-
-function buildDashboardTasks(
-  taskInputs: Pick<SharedTabProps, 'people' | 'currentAssignedPerson' | 'currentSelfAssignmentSuggestions' | 'relationships' | 'canEdit'>,
-  suggestionActionContext: DashboardSuggestionActionContext,
-  showFollowUpTreePrompts: boolean,
-  t: (key: string, params?: Record<string, string | number | null | undefined>) => string,
-) {
-  const { storySuggestions, treeSuggestions } = buildTreeSuggestions({
-    people: taskInputs.people,
-    currentAssignedPerson: taskInputs.currentAssignedPerson,
-    currentSelfAssignmentSuggestionsCount: taskInputs.currentSelfAssignmentSuggestions.length,
-    relationships: taskInputs.relationships,
-    canEdit: taskInputs.canEdit,
-    showFollowUpTreePrompts,
-  }, t);
-
-  return {
-    storyTasks: storySuggestions.map((suggestion) => ({
-      ...suggestion,
-      dashboardSection: 'story',
-      done: suggestion.done ?? false,
-      score: suggestion.score ?? 0,
-      action: resolveDashboardSuggestionAction(suggestion.actionTarget, suggestionActionContext),
-    })),
-    treeTasks: treeSuggestions.map((suggestion) => ({
-      ...suggestion,
-      dashboardSection: 'tree',
-      done: suggestion.done ?? false,
-      score: suggestion.score ?? 0,
-      action: resolveDashboardSuggestionAction(suggestion.actionTarget, suggestionActionContext),
-    })),
-  };
-}
 
 export function HomeDashboardView(props: SharedTabProps) {
   const isFocused = useIsFocused();
   const theme = useTheme();
-  const chrome = getThemeChrome(theme);
   const { t } = useI18n();
   const navigation = useNavigation<any>();
   const {
@@ -318,7 +67,6 @@ export function HomeDashboardView(props: SharedTabProps) {
     onConsumeFollowUpTreePrompts,
   } = props;
   const peopleById = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
-  const spotlightSubtextColor = theme.dark ? theme.colors.onPrimaryContainer : '#345447';
   const [showFollowUpTreePrompts, setShowFollowUpTreePrompts] = useState(false);
   const suggestionActionContext = useMemo<DashboardSuggestionActionContext>(() => ({
     peopleById,
@@ -356,10 +104,8 @@ export function HomeDashboardView(props: SharedTabProps) {
     [dashboardTaskInputs, showFollowUpTreePrompts, suggestionActionContext, t],
   );
   const tasks = useMemo(() => [...storyTasks, ...treeTasks], [storyTasks, treeTasks]);
-  const [dismissedTaskIds, setDismissedTaskIds] = useState<string[]>([]);
-  const [promptsHydrated, setPromptsHydrated] = useState(false);
-  const [celebrationMessage, setCelebrationMessage] = useState<string | null>(null);
-  const [lastVisitAt, setLastVisitAt] = useState<string | null>(null);
+  const promptStorageId = `${selectedTree.id}:${currentAssignedPerson?.id ?? 'unlinked'}`;
+  const { dismissedTaskIds, dismissTask, restoreHiddenPrompts, celebrationMessage, setCelebrationMessage } = useDashboardPrompts(tasks, promptStorageId, showFollowUpTreePrompts, t);
   const taskMetrics = useMemo(() => {
     const dismissedTaskIdSet = new Set(dismissedTaskIds);
     const visibleStoryTasks = storyTasks.filter((task) => !task.done && !dismissedTaskIdSet.has(task.id));
@@ -427,81 +173,7 @@ export function HomeDashboardView(props: SharedTabProps) {
   const setupCompletedCount = setupSteps.filter((step) => step.done).length;
   const nextSetupStep = setupSteps.find((step) => !step.done) ?? null;
   const isSetupMode = !currentAssignedPerson || (showFollowUpTreePrompts && (people.length <= 2 || relationships.length === 0 || setupCompletedCount < setupSteps.length));
-  const activityMetrics = useMemo(() => {
-    const activityAttentionItems: ActivityAttentionItem[] = [];
-    let pendingApprovals = 0;
-    let pendingInvites = 0;
-    let activeMergeReviews = 0;
-    let firstPendingApproval: typeof approvalRequests[number] | null = null;
-    let firstPendingMergeReview: typeof mergeRequests[number] | null = null;
-
-    for (const notification of notifications) {
-      if (notification.status !== 'pending') {
-        continue;
-      }
-
-      if (notification.type === 'merge-invite') {
-        pendingInvites += 1;
-      }
-
-      activityAttentionItems.push({
-        id: `notification-${notification.id}`,
-        title: t(K.notifications.mergeInvitation),
-        description: notification.message,
-        createdAt: notification.createdAt,
-        actionKey: 'activity-feed',
-      });
-    }
-
-    for (const request of approvalRequests) {
-      if (!canUserReviewApprovalRequest(request, userId)) {
-        continue;
-      }
-
-      pendingApprovals += 1;
-      if (!firstPendingApproval) {
-        firstPendingApproval = request;
-      }
-      activityAttentionItems.push({
-        id: `approval-${request.id}`,
-        title: t(K.notifications.approvalRequest),
-        description: `${request.title} · ${request.description}`,
-        createdAt: request.updatedAt,
-        actionKey: 'approvals',
-      });
-    }
-
-    for (const request of mergeRequests) {
-      if (request.status !== 'pending' && request.status !== 'changes-requested') {
-        continue;
-      }
-
-      if (!(trees ?? [selectedTree]).some(tree => request.involvedTreeIds.includes(tree.id) && canEditTreeContent(tree, userId))) continue;
-      activeMergeReviews += 1;
-      if (!firstPendingMergeReview) {
-        firstPendingMergeReview = request;
-      }
-      activityAttentionItems.push({
-        id: `merge-${request.id}`,
-        title: t(K.notifications.mergeActivity),
-        description: `${request.preview.sourceTree.treeName} ↔ ${request.preview.targetTree.treeName}`,
-        createdAt: request.updatedAt,
-        actionKey: 'merge-reviews',
-      });
-    }
-
-    activityAttentionItems.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
-
-    return {
-      pendingApprovals,
-      pendingInvites,
-      activeMergeReviews,
-      firstPendingApproval,
-      firstPendingMergeReview,
-      needsAttentionCount: pendingApprovals + pendingInvites + activeMergeReviews,
-      latestActivityAttentionItem: activityAttentionItems[0] ?? null,
-    };
-  }, [approvalRequests, mergeRequests, notifications, selectedTree, t, trees, userId]);
+  const activityMetrics = useDashboardActivity(props, t);
   const {
     pendingApprovals,
     pendingInvites,
@@ -523,15 +195,11 @@ export function HomeDashboardView(props: SharedTabProps) {
     });
   }, [approvalRequests, mergeHistory, mergeRequests, notificationActivityStates, notifications, trees, userId]);
   const [deeperExpanded, setDeeperExpanded] = useState(false);
-  const [overviewActionsExpanded, setOverviewActionsExpanded] = useState(false);
   const [buildInfoVisible, setBuildInfoVisible] = useState(false);
   const [showTreeProgress, setShowTreeProgress] = useState(false);
   const [heroInfoVisible, setHeroInfoVisible] = useState(false);
-  const [missingDetailsExpanded, setMissingDetailsExpanded] = useState(false);
   const [dashboardTab, setDashboardTab] = useState<DashboardTabKey>('overview');
   const hasUserSelectedDashboardTabRef = useRef(false);
-  const previousFocusRef = useRef(isFocused);
-  const promptStorageId = `${selectedTree.id}:${currentAssignedPerson?.id ?? 'unlinked'}`;
   const dashboardVisitStorageId = `${userId ?? 'anonymous'}:${selectedTree.id}`;
   const isEmptyTree = people.length === 0;
   const scrollRef = useRef<ScrollView | null>(null);
@@ -540,168 +208,8 @@ export function HomeDashboardView(props: SharedTabProps) {
     'keep-building': 0,
     'family-highlights': 0,
   });
-  const previousTaskDoneByIdRef = useRef<Map<string, boolean> | null>(null);
 
-  useEffect(() => {
-    setDismissedTaskIds((current) => {
-      const next = current.filter((taskId) => tasks.some((task) => task.id === taskId && !task.done));
-      return next.length === current.length && next.every((taskId, index) => taskId === current[index]) ? current : next;
-    });
-  }, [tasks]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const hydrateHiddenPrompts = async () => {
-      try {
-        const stored = await AsyncStorage.getItem(DASHBOARD_PROMPTS_STORAGE_KEY);
-        if (!stored) {
-          if (!cancelled) {
-            setDismissedTaskIds([]);
-          }
-          return;
-        }
-
-        const parsed = JSON.parse(stored) as Record<string, string[]>;
-        const next = Array.isArray(parsed[promptStorageId]) ? parsed[promptStorageId] : [];
-        if (!cancelled) {
-          setDismissedTaskIds((current) => (
-            current.length === next.length && current.every((taskId, index) => taskId === next[index])
-              ? current
-              : next
-          ));
-        }
-      } catch {
-        if (!cancelled) {
-          setDismissedTaskIds([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setPromptsHydrated(true);
-        }
-      }
-    };
-
-    setPromptsHydrated(false);
-    void hydrateHiddenPrompts();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [promptStorageId]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    setLastVisitAt(null);
-    const hydrateLastVisit = async () => {
-      try {
-        const stored = await AsyncStorage.getItem(DASHBOARD_LAST_VISIT_STORAGE_KEY);
-        const parsed = stored ? JSON.parse(stored) as Record<string, string> : {};
-        if (cancelled) return;
-        setLastVisitAt(parsed[dashboardVisitStorageId] ?? null);
-        await AsyncStorage.setItem(DASHBOARD_LAST_VISIT_STORAGE_KEY, JSON.stringify({
-          ...parsed, [dashboardVisitStorageId]: new Date().toISOString(),
-        }));
-      } catch {
-        // A missing device history must not block the dashboard.
-      }
-    };
-
-    void hydrateLastVisit();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [dashboardVisitStorageId]);
-
-  const persistDashboardVisit = useCallback(async () => {
-    try {
-      const stored = await AsyncStorage.getItem(DASHBOARD_LAST_VISIT_STORAGE_KEY);
-      const parsed = stored ? JSON.parse(stored) as Record<string, string> : {};
-      const nextVisitAt = new Date().toISOString();
-      await AsyncStorage.setItem(DASHBOARD_LAST_VISIT_STORAGE_KEY, JSON.stringify({
-        ...parsed,
-        [dashboardVisitStorageId]: nextVisitAt,
-      }));
-      setLastVisitAt(nextVisitAt);
-    } catch {
-      // Ignore storage failures so the dashboard still works in-memory.
-    }
-  }, [dashboardVisitStorageId]);
-
-  useEffect(() => {
-    if (previousFocusRef.current && !isFocused) {
-      void persistDashboardVisit();
-    }
-
-    previousFocusRef.current = isFocused;
-  }, [isFocused, persistDashboardVisit]);
-
-  useEffect(() => () => {
-    if (previousFocusRef.current) {
-      void persistDashboardVisit();
-    }
-  }, [persistDashboardVisit]);
-
-  useEffect(() => {
-    if (!promptsHydrated) {
-      return;
-    }
-
-    void (async () => {
-      try {
-        const stored = await AsyncStorage.getItem(DASHBOARD_PROMPTS_STORAGE_KEY);
-        const parsed = stored ? JSON.parse(stored) as Record<string, string[]> : {};
-        const nextValue = dismissedTaskIds.length > 0
-          ? { ...parsed, [promptStorageId]: dismissedTaskIds }
-          : Object.fromEntries(Object.entries(parsed).filter(([key]) => key !== promptStorageId));
-        await AsyncStorage.setItem(DASHBOARD_PROMPTS_STORAGE_KEY, JSON.stringify(nextValue));
-      } catch {
-        // Ignore storage failures so the dashboard still works in-memory.
-      }
-    })();
-  }, [dismissedTaskIds, promptStorageId, promptsHydrated]);
-
-  useEffect(() => {
-    setCelebrationMessage(null);
-    previousTaskDoneByIdRef.current = null;
-  }, [promptStorageId, showFollowUpTreePrompts]);
-
-
-  useEffect(() => {
-    if (!showFollowUpTreePrompts) {
-      previousTaskDoneByIdRef.current = null;
-      return;
-    }
-
-    if (!promptsHydrated) {
-      return;
-    }
-
-    if (!previousTaskDoneByIdRef.current) {
-      previousTaskDoneByIdRef.current = new Map(tasks.map((task) => [task.id, task.done]));
-      return;
-    }
-
-    const previousTaskDoneById = previousTaskDoneByIdRef.current;
-    const newlyCompletedTask = tasks.find((task) => previousTaskDoneById.get(task.id) === false && task.done);
-    previousTaskDoneByIdRef.current = new Map(tasks.map((task) => [task.id, task.done]));
-
-    if (!newlyCompletedTask) {
-      return;
-    }
-
-    setCelebrationMessage(t(K.home.taskCompleted, { title: newlyCompletedTask.title }));
-  }, [promptsHydrated, showFollowUpTreePrompts, tasks, t]);
-
-  const dismissTask = useCallback((taskId: string) => {
-    setDismissedTaskIds((current) => (current.includes(taskId) ? current : [...current, taskId]));
-  }, []);
-
-  const restoreHiddenPrompts = useCallback(() => {
-    setDismissedTaskIds([]);
-  }, []);
+  const lastVisitAt = useDashboardVisit(dashboardVisitStorageId, isFocused);
 
   const registerSectionOffset = useCallback((key: DashboardSectionKey) => (event: LayoutChangeEvent) => {
     sectionOffsetsRef.current[key] = event.nativeEvent.layout.y;
@@ -740,8 +248,8 @@ export function HomeDashboardView(props: SharedTabProps) {
 
   const dashboardTabs = useMemo<Array<{ key: DashboardTabKey; label: string; icon: string }>>(
     () => [
-      { key: 'overview', label: t('Our family'), icon: 'view-dashboard-outline' },
-      { key: 'highlights', label: t('Family occasions'), icon: 'star-four-points-outline' },
+      { key: 'overview', label: t(K.dashboard.ourFamily), icon: 'view-dashboard-outline' },
+      { key: 'highlights', label: t(K.dashboard.familyOccasions), icon: 'star-four-points-outline' },
     ],
     [t],
   );
@@ -1077,11 +585,40 @@ export function HomeDashboardView(props: SharedTabProps) {
     return items;
   }, [approvalRequests, focusSection, lastVisitAt, navigation, notifications, openApprovals, openMergeInvites, people, relationships, t, userId]);
 
+  // One next step for the side card. Memory prompts are left out because the journal hero
+  // already offers "Add a memory"; that keeps a single memory action on the page.
+  const sideNextStep = useMemo<NextStepInfo | null>(() => {
+    if (!canEdit || isEmptyTree) return null;
+    const task = [...visibleTreeTasks, ...visibleStoryTasks]
+      .filter((item) => item.category !== 'memories')
+      .sort((left, right) => (right.score ?? 0) - (left.score ?? 0) || left.title.localeCompare(right.title))[0];
+    if (task) {
+      return { title: task.title, buttonLabel: task.ctaLabel, action: task.action, onHide: () => dismissTask(task.id) };
+    }
+    if (heroAction.taskId) return null;
+    return { title: heroTitle, buttonLabel: heroAction.buttonLabel ?? heroAction.label, action: heroAction.action };
+  }, [canEdit, dismissTask, heroAction, heroTitle, isEmptyTree, visibleStoryTasks, visibleTreeTasks]);
+
+  // Setup / empty tree: one primary action and a compact list instead of several competing cards.
+  const setupChecklist = useMemo<{ primary: SetupChecklistItem; items: SetupChecklistItem[] } | null>(() => {
+    const pendingSteps = setupSteps.filter((step) => !step.done);
+    if (!isEmptyTree && !(isSetupMode && pendingSteps.length > 0)) return null;
+    const items: SetupChecklistItem[] = setupSteps.map((step) => ({ id: step.id, title: step.title, description: step.description, done: step.done, action: step.action }));
+    if (!currentAssignedPerson && !items.some((item) => item.id === 'setup-profile')) {
+      items.unshift({ id: 'start-profile', title: t(K.home.startMyProfile), description: t(K.home.startTheTreeWithYourselfOrFirstRelative), action: onOpenAddSelf });
+    }
+    if (canEdit) {
+      items.push({ id: 'add-member', title: t(K.home.addFamilyMember), action: () => onOpenAddPerson() });
+    }
+    const primary = items.find((item) => !item.done) ?? items[0];
+    return primary ? { primary, items: items.filter((item) => item !== primary) } : null;
+  }, [canEdit, currentAssignedPerson, isEmptyTree, isSetupMode, onOpenAddPerson, onOpenAddSelf, setupSteps, t]);
+
   if (loadingTreeData) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.background }]}>
         <ScreenBackground />
-        <SharedLoader visible label={t('Preparing your family home…')} description={t('Loading family members, relationships, memories, and recent activity.')} />
+        <SharedLoader visible label={t(K.dashboard.preparingYourFamilyHome)} description={t(K.dashboard.loadingHomeDetails)} />
       </View>
     );
   }
@@ -1116,369 +653,48 @@ export function HomeDashboardView(props: SharedTabProps) {
           updates={!props.loadingNotifications ? <>
             {activityNotificationCount > 0 ? <SectionCard style={{ gap: 8 }}>
               <Text variant="titleMedium">{t(K.home.whatNeedsReview)} · {activityNotificationCount}</Text>
-              <Button mode="contained" onPress={firstPendingApproval ? openApprovals : firstPendingMergeReview ? openMergeReviews : openFamilyActivity}>{t('Review')}</Button>
+              <Button mode="contained" onPress={firstPendingApproval ? openApprovals : firstPendingMergeReview ? openMergeReviews : openFamilyActivity}>{t(K.dashboard.review)}</Button>
               {firstPendingApproval ? <Text>{firstPendingApproval.title}</Text> : null}
               {activityNotificationCount > 1 ? <Button onPress={openFamilyActivity}>{t(K.home.viewFamilyActivity)}</Button> : null}
             </SectionCard> : null}
             {sinceLastVisit.length > 0 ? <SectionCard style={{ gap: 8 }}>
-              <Text variant="titleMedium">{t('Since your last visit')}</Text>
+              <Text variant="titleMedium">{t(K.dashboard.sinceYourLastVisit)}</Text>
               {sinceLastVisit.map(item => <Button key={item.id} onPress={item.onPress}>{item.label}</Button>)}
             </SectionCard> : null}
-          </> : <ActivityIndicator accessibilityLabel={t('Loading family updates')} />}
-          nextStep={canEdit && !isEmptyTree ? <SectionCard style={{ gap: 8 }}>
-            <Text variant="titleMedium">{t('One useful next step')}</Text>
-            <Text>{heroTitle}</Text>
-            <Button mode="outlined" onPress={heroAction.action}>{heroAction.buttonLabel ?? heroAction.label}</Button>
-            {heroAction.taskId && tasks.some(task => task.id === heroAction.taskId) ? <Button onPress={() => dismissTask(heroAction.taskId!)}>{t(K.home.hide)}</Button> : null}
-          </SectionCard> : null}
+          </> : <ActivityIndicator accessibilityLabel={t(K.dashboard.loadingFamilyUpdates)} />}
+          nextStep={setupChecklist ? null : sideNextStep}
+          setupCard={setupChecklist ? <SetupChecklistCard primary={setupChecklist.primary} items={setupChecklist.items} /> : undefined}
         /> : null}
 
-      {dashboardTab === 'overview' && !isEmptyTree ? <Button icon={showTreeProgress ? 'chevron-up' : 'chevron-down'} onPress={() => setShowTreeProgress(value => !value)} style={{ alignSelf: 'flex-start', marginVertical: 12 }}>{t('Help our family tree grow')}</Button> : null}
-      {dashboardTab === 'overview' && !isEmptyTree && showTreeProgress ? (
+      {dashboardTab === 'overview' && !setupChecklist ? <Button icon={showTreeProgress ? 'chevron-up' : 'chevron-down'} onPress={() => setShowTreeProgress(value => !value)} style={{ alignSelf: 'flex-start', marginVertical: 12 }}>{t(K.dashboard.helpOurFamilyTreeGrow)}</Button> : null}
+      {dashboardTab === 'overview' && !setupChecklist && showTreeProgress ? (
         <Reveal delay={70}>
-          <View>
-            <View
-              style={[
-                localStyles.strengthCard,
-                {
-                  backgroundColor: theme.colors.primaryContainer,
-                  borderColor: theme.colors.outlineVariant,
-                },
-              ]}
-            >
-              <View style={localStyles.strengthTopRow}>
-                <View style={localStyles.strengthCopy}>
-                  <View style={localStyles.strengthEyebrow}>
-                    <View style={[localStyles.strengthIcon, { backgroundColor: theme.colors.primary }]}>
-                      <Icon source="source-branch" size={18} color={theme.colors.onPrimary} />
-                    </View>
-                    <Text variant="labelLarge" style={{ color: spotlightSubtextColor }}>
-                      {t(K.home.progressLabel)}
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text variant="titleLarge">{t(K.home.completeYourTree)}</Text>
-                    <IconButton
-                      icon="information-outline"
-                      size={18}
-                      style={{ margin: 0 }}
-                      onPress={() => setHeroInfoVisible(true)}
-                      accessibilityLabel={t(K.home.whyThisMatters)}
-                    />
-                  </View>
-                  <Text variant="bodyMedium" style={{ color: spotlightSubtextColor, marginTop: 6 }}>
-                    {t(K.home.hereIsTheBestNextStepToMakeYourProfileFeelFullerAndYourBranchMoreConnected)}
-                  </Text>
-                </View>
-
-              </View>
-
-              <View style={localStyles.strengthChipRow}>
-                <Chip compact icon={isSetupMode ? 'rocket-launch-outline' : 'check-decagram'}>
-                  {isSetupMode ? t(K.home.continueSetup) : t(K.home.buildYourFamily)}
-                </Chip>
-
-                {needsAttentionCount > 0 ? (
-                  <Chip
-                    compact
-                    icon="alert-circle-outline"
-                    style={{ backgroundColor: theme.colors.errorContainer }}
-                    textStyle={{ color: theme.colors.onErrorContainer }}
-                  >
-                    {t(K.home.activityCount, { count: needsAttentionCount })}
-                  </Chip>
-                ) : null}
-              </View>
-
-              <View style={localStyles.strengthStatsRow}>
-                {overviewStats.map((item) => (
-                  <View
-                    key={item.id}
-                    style={[
-                      localStyles.strengthStatCard,
-                      {
-                        backgroundColor: chrome.primaryCardBackground,
-                        borderColor: theme.colors.outlineVariant,
-                      },
-                    ]}
-                  >
-                    <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                      {item.label}
-                    </Text>
-                    <Text variant="headlineSmall">{item.value}</Text>
-                  </View>
-                ))}
-              </View>
-
-              <View
-                style={[
-                  localStyles.strengthSummaryCard,
-                  {
-                    backgroundColor: chrome.primaryCardBackground,
-                    borderColor: theme.colors.outlineVariant,
-                  },
-                ]}
-              >
-                <View style={localStyles.actionPanelHeader}>
-                  <Text variant="titleMedium">
-                    {missingMemberDetails.length > 0 ? t(K.home.membersMissingDetails) : t(K.home.connectFamilyRelationships)}
-                  </Text>
-                  <Button
-                    mode="text"
-                    icon={missingDetailsExpanded ? 'chevron-up' : 'chevron-down'}
-                    onPress={() => setMissingDetailsExpanded((current) => !current)}
-                    style={BUTTON_CHROME}
-                    contentStyle={BUTTON_CONTENT_CHROME}
-                  >
-                    {missingDetailsExpanded ? t(K.common.close) : t(K.common.open)}
-                  </Button>
-                </View>
-                {missingDetailsExpanded ? (
-                  <>
-                    <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, marginTop: 6 }}>
-                      {missingMemberDetails.length > 0
-                        ? t(K.home.missingImportantDetailsSummary, { count: missingMemberDetails.length })
-                        : relationships.length === 0
-                          ? t(K.home.linkPeopleTogetherSoTheTreeBecomesAConnectedFamilyInsteadOfSeparatePages)
-                          : t(K.home.theseStepsGrowTheFamilyBeyondOnePersonAndStrengthenTheBranchStructure)}
-                    </Text>
-                    <View style={localStyles.strengthChipRow}>
-                      {missingMemberDetails.slice(0, 3).map((item) => (
-                        <Chip key={item.personId} compact icon="account-alert-outline" onPress={item.action}>
-                          {item.name}
-                        </Chip>
-                      ))}
-                      {missingMemberDetails.length === 0 && relationships.length > 0 ? (
-                        <Chip compact icon="source-branch-check">{t(K.home.yourEssentialsAreInPlace)}</Chip>
-                      ) : null}
-                    </View>
-                  </>
-                ) : null}
-              </View>
-
-              <View
-                style={[
-                  localStyles.actionPanel,
-                  {
-                    backgroundColor: chrome.primaryCardBackground,
-                    borderColor: theme.colors.outlineVariant,
-                  },
-                ]}
-              >
-                <View style={localStyles.actionPanelHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="titleMedium">{t(K.home.nextRecommendedAction)}</Text>
-                    <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
-                      {overviewPriorityItems.length > 1
-                        ? t(K.home.stepsLeftCount, { count: overviewPriorityItems.length })
-                        : heroAction.description}
-                    </Text>
-                  </View>
-                  <Button
-                    mode="text"
-                    icon={overviewActionsExpanded ? 'chevron-up' : 'chevron-down'}
-                    onPress={() => setOverviewActionsExpanded((current) => !current)}
-                    style={BUTTON_CHROME}
-                    contentStyle={BUTTON_CONTENT_CHROME}
-                  >
-                    {overviewActionsExpanded ? t(K.common.close) : t(K.common.open)}
-                  </Button>
-                </View>
-
-                  <View style={localStyles.actionPanelBody}>
-                    {(overviewActionsExpanded ? overviewPriorityItems : overviewPriorityItems.slice(0, 1)).map((item) => (
-                      <View
-                          key={item.id}
-                          style={[
-                            localStyles.actionItem,
-                            {
-                              backgroundColor: item.tone === 'attention' ? theme.colors.errorContainer : chrome.secondaryCardBackground,
-                              borderColor: item.tone === 'attention' ? theme.colors.error : chrome.sectionBorder,
-                            },
-                          ]}
-                      >
-                        <View style={localStyles.actionItemRow}>
-                          <View style={localStyles.actionItemCopy}>
-                            <Text variant="titleSmall" style={item.tone === 'attention' ? { color: theme.colors.onErrorContainer } : undefined}>
-                              {item.title}
-                            </Text>
-                            <Text
-                              variant="bodySmall"
-                              style={{
-                                marginTop: 4,
-                                color: item.tone === 'attention' ? theme.colors.onErrorContainer : theme.colors.onSurfaceVariant,
-                              }}
-                            >
-                              {item.description}
-                            </Text>
-                          </View>
-                          <Button
-                            mode={item.tone === 'attention' ? 'contained' : 'outlined'}
-                            onPress={item.action}
-                            style={BUTTON_CHROME}
-                            buttonColor={item.tone === 'attention' ? theme.colors.error : undefined}
-                            textColor={item.tone === 'attention' ? theme.colors.onError : undefined}
-                            contentStyle={BUTTON_CONTENT_CHROME}
-                          >
-                            {item.actionLabel}
-                          </Button>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-
-              </View>
-
-              {dashboardTab === 'overview' ? (
-                <View
-                  onLayout={registerSectionOffset('keep-building')}
-                  style={[
-                    localStyles.actionPanel,
-                    {
-                      backgroundColor: chrome.primaryCardBackground,
-                      borderColor: theme.colors.primary,
-                    },
-                  ]}
-                >
-                  <View style={styles.sectionHeader}>
-                    <View style={styles.titleWrap}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Text variant="titleMedium">{isSetupMode ? t(K.home.setupWizard) : t(K.home.buildYourFamily)}</Text>
-                        <IconButton
-                          icon="information-outline"
-                          size={18}
-                          style={{ margin: 0 }}
-                          onPress={() => setBuildInfoVisible(true)}
-                          accessibilityLabel={t(K.home.aboutBuildYourFamily)}
-                        />
-                      </View>
-                    </View>
-                    <IconButton
-                      icon={deeperExpanded ? 'chevron-up' : 'chevron-down'}
-                      onPress={() => setDeeperExpanded((current) => !current)}
-                      accessibilityLabel={deeperExpanded ? t(K.home.collapseBuildYourFamily) : t(K.home.expandBuildYourFamily)}
-                    />
-                  </View>
-
-                  {deeperExpanded && (visibleStoryTasks.length + visibleTreeTasks.length > 0) ? (
-                    <View style={{ marginTop: 14, gap: 18 }}>
-                      {dashboardBundles.length > 0 ? (
-                        <View style={styles.dashboardMetricRow}>
-                          {dashboardBundles.map((bundle) => (
-                            <DashboardMetricCard
-                              key={bundle.id}
-                              backgroundColor={theme.colors.elevation.level1}
-                              borderColor={theme.colors.outlineVariant}
-                            >
-                              <Text variant="titleMedium">{bundle.title}</Text>
-                              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
-                                {bundle.description}
-                              </Text>
-                              <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant, marginTop: 10 }}>
-                                {t(K.home.stepsLeftCount, { count: bundle.remainingCount })}
-                              </Text>
-                              <Button mode={bundle.id === 'tree' ? 'contained' : 'outlined'} onPress={bundle.action} style={[BUTTON_CHROME, { alignSelf: 'flex-start', marginTop: 12 }]} buttonColor={theme.colors.primary} textColor={theme.colors.onPrimary} contentStyle={BUTTON_CONTENT_CHROME}>
-                                {bundle.actionLabel}
-                              </Button>
-                            </DashboardMetricCard>
-                          ))}
-                        </View>
-                      ) : null}
-
-                      {visibleStoryTasks.length > 0 ? (
-                        <View>
-                          <Text variant="titleMedium">{t(K.home.completeYourStory)}</Text>
-                          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
-                            {t(K.home.theseStepsShapeYourOwnPageIntoAFullerBiography)}
-                          </Text>
-                          <SuggestionList
-                            suggestions={visibleStoryTasks}
-                            onPressSuggestion={(suggestion) => suggestion.action()}
-                            onDismissSuggestion={(suggestion) => dismissTask(suggestion.id)}
-                            dismissLabel={t(K.home.hide)}
-                            variant="dashboard"
-                            getCardColors={() => ({
-                              backgroundColor: theme.colors.surface,
-                              borderColor: theme.colors.outlineVariant,
-                            })}
-                            getActionMode={() => 'outlined'}
-                          />
-                        </View>
-                      ) : null}
-
-                      {visibleTreeTasks.length > 0 ? (
-                        <View>
-                          <Text variant="titleMedium">{t(K.home.completeYourTree)}</Text>
-                          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
-                            {t(K.home.theseStepsGrowTheFamilyBeyondOnePersonAndStrengthenTheBranchStructure)}
-                          </Text>
-                          <SuggestionList
-                            suggestions={visibleTreeTasks}
-                            onPressSuggestion={(suggestion) => suggestion.action()}
-                            onDismissSuggestion={(suggestion) => dismissTask(suggestion.id)}
-                            dismissLabel={t(K.home.hide)}
-                            variant="dashboard"
-                            getCardColors={() => ({
-                              backgroundColor: theme.colors.surface,
-                              borderColor: theme.colors.outlineVariant,
-                            })}
-                            getActionMode={() => 'contained'}
-                          />
-                        </View>
-                      ) : null}
-                    </View>
-                  ) : null}
-                  {visibleStoryTasks.length + visibleTreeTasks.length === 0 ? (
-                    <View style={{ marginTop: 14 }}>
-                      <Text variant="titleSmall">{t(K.home.yourBuildListIsClear)}</Text>
-                      <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
-                        {t(K.home.yourStoryAndTreePromptsAreCoveredForNowAddANewFamilyMemberOrOpenYourProfileToKeepGrowing)}
-                      </Text>
-                      <View style={[styles.dashboardActionRow, { marginTop: 14 }]}>
-                        {currentAssignedPerson ? (
-                          <Button mode="contained" onPress={() => openPersonProfile(currentAssignedPerson)} style={BUTTON_CHROME} buttonColor={theme.colors.primary} textColor={theme.colors.onPrimary} contentStyle={BUTTON_CONTENT_CHROME}>
-                            {t(K.home.openMyProfile)}
-                          </Button>
-                        ) : (
-                          <Button mode="contained" onPress={onOpenAddSelf} style={BUTTON_CHROME} contentStyle={BUTTON_CONTENT_CHROME}>
-                            {t(K.home.startMyProfile)}
-                          </Button>
-                        )}
-                        {canEdit ? <Button mode="outlined" onPress={() => onOpenAddPerson()} style={BUTTON_CHROME} contentStyle={BUTTON_CONTENT_CHROME}>{t(K.home.addFamilyMember)}</Button> : null}
-                        {dismissedTaskIds.length > 0 ? <Button mode="text" onPress={restoreHiddenPrompts} style={BUTTON_CHROME} contentStyle={BUTTON_CONTENT_CHROME}>{t(K.home.restorePrompts)}</Button> : null}
-                      </View>
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-            </View>
-          </View>
+          <TreeProgressPanel
+            isSetupMode={isSetupMode}
+            needsAttentionCount={needsAttentionCount}
+            overviewStats={overviewStats}
+            missingMemberDetails={missingMemberDetails}
+            relationshipCount={relationships.length}
+            overviewPriorityItems={overviewPriorityItems}
+            heroDescription={heroAction.description}
+            deeperExpanded={deeperExpanded}
+            onToggleDeeper={() => setDeeperExpanded((current) => !current)}
+            onBuildSectionLayout={registerSectionOffset('keep-building')}
+            onOpenInfo={() => setHeroInfoVisible(true)}
+            onOpenBuildInfo={() => setBuildInfoVisible(true)}
+            dashboardBundles={dashboardBundles}
+            visibleStoryTasks={visibleStoryTasks}
+            visibleTreeTasks={visibleTreeTasks}
+            dismissTask={dismissTask}
+            hasHiddenPrompts={dismissedTaskIds.length > 0}
+            restoreHiddenPrompts={restoreHiddenPrompts}
+            currentAssignedPerson={currentAssignedPerson}
+            openPersonProfile={openPersonProfile}
+            onOpenAddSelf={onOpenAddSelf}
+            onOpenAddPerson={() => onOpenAddPerson()}
+            canEdit={canEdit}
+          />
         </Reveal>
-      ) : null}
-
-      {dashboardTab === 'overview' ? (
-        <>
-          {isEmptyTree ? (
-            <Reveal delay={90}>
-              <SectionCard>
-                <Text variant="bodyMedium" style={[styles.sectionSubtitle, { color: theme.colors.onSurfaceVariant }]}>
-                  {t(K.home.startTheTreeWithYourselfOrFirstRelative)}
-                </Text>
-                <View style={[styles.dashboardActionRow, { marginTop: 16 }]}>
-                  <Button mode="contained" onPress={onOpenAddSelf} style={BUTTON_CHROME} contentStyle={BUTTON_CONTENT_CHROME}>
-                    {t(K.home.startMyProfile)}
-                  </Button>
-                  {canEdit ? (
-                    <Button mode="outlined" onPress={() => onOpenAddPerson()} style={BUTTON_CHROME} contentStyle={BUTTON_CONTENT_CHROME}>
-                      {t(K.home.addFamilyMember)}
-                    </Button>
-                  ) : null}
-                </View>
-              </SectionCard>
-            </Reveal>
-          ) : null}
-
-        </>
       ) : null}
 
       {dashboardTab === 'highlights' ? (
