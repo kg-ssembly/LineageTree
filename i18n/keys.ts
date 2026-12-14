@@ -1583,6 +1583,17 @@ export const I18N_KEYS = {
     albumCounter: 'memoryReact.albumCounter',
     someone: 'memoryReact.someone',
   },
+  completeness: {
+    ringLabel: 'completeness.ringLabel',
+    ringHint: 'completeness.ringHint',
+    complete: 'completeness.complete',
+    nextBirthDate: 'completeness.nextBirthDate',
+    nextBirthPlace: 'completeness.nextBirthPlace',
+    nextStory: 'completeness.nextStory',
+    nextPhoto: 'completeness.nextPhoto',
+    nextParents: 'completeness.nextParents',
+    nextFamily: 'completeness.nextFamily',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -3091,6 +3102,15 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.memoryReact.nextPrompt]: "Next prompt",
   [I18N_KEYS.memoryReact.albumCounter]: "{index} of {count}",
   [I18N_KEYS.memoryReact.someone]: "a family member",
+  [I18N_KEYS.completeness.ringLabel]: "Profile {percent}% complete",
+  [I18N_KEYS.completeness.ringHint]: "Opens the next missing detail: {next}",
+  [I18N_KEYS.completeness.complete]: "Profile complete",
+  [I18N_KEYS.completeness.nextBirthDate]: "Add a birth date",
+  [I18N_KEYS.completeness.nextBirthPlace]: "Add a birth place",
+  [I18N_KEYS.completeness.nextStory]: "Write a few lines of their story",
+  [I18N_KEYS.completeness.nextPhoto]: "Add a photo",
+  [I18N_KEYS.completeness.nextParents]: "Add parents",
+  [I18N_KEYS.completeness.nextFamily]: "Add a partner or child",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;

@@ -23,7 +23,7 @@ export function MemberProfileSection({
   linkedCollaboratorLabel: string | null;
   isCurrentUsersPerson: boolean;
   onOpenHelperDialog: () => void;
-  onEdit: () => void;
+  onEdit: (field?: 'birthDate' | 'birthPlace') => void;
   onOpenPhotos: () => void;
   onOpenNotes: () => void;
   onAddRelationship: () => void;

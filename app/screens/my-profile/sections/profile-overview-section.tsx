@@ -24,7 +24,7 @@ export function ProfileOverviewSection({
   preferredPhoto: PersonPhoto | null | undefined;
   relationships: RelationshipRecord[];
   canEdit: boolean;
-  onEdit: () => void;
+  onEdit: (field?: 'birthDate' | 'birthPlace') => void;
   onOpenPhotos: () => void;
   onOpenNotes: () => void;
   onAddRelationship: () => void;

@@ -72,6 +72,8 @@ interface PersonFormDialogProps {
   autoOpenAddConnectionDialog?: boolean;
   relationshipOnly?: boolean;
   enableQuickAdd?: boolean;
+  /** Put the cursor in this field when the dialog opens (used by the profile completeness ring). */
+  focusField?: 'birthDate' | 'birthPlace' | null;
   loading?: boolean;
   existingLastNames?: string[];
   relationshipCandidates?: PersonRecord[];
@@ -167,6 +169,7 @@ function PersonFormDialogContent({
   autoOpenAddConnectionDialog = false,
   relationshipOnly = false,
   enableQuickAdd = false,
+  focusField = null,
   onRestart,
   loading = false,
   existingLastNames = [],
@@ -180,6 +183,13 @@ function PersonFormDialogContent({
   pendingPeople,
 }: PersonFormDialogProps & { onRestart: (payload: PersonFormSubmission) => void; onConnectExisting: (person: PersonRecord, connections: PendingRelationshipSubmission[]) => void; pendingPeople: PersonRecord[] }) {
   const theme = useTheme();
+  const birthPlaceRef = useRef<{ focus: () => void } | null>(null);
+  const birthDateRef = useRef<{ focus: () => void } | null>(null);
+  useEffect(() => {
+    if (!visible || !focusField) return;
+    const timer = setTimeout(() => (focusField === 'birthPlace' ? birthPlaceRef : birthDateRef).current?.focus(), 350);
+    return () => clearTimeout(timer);
+  }, [focusField, visible]);
   const { t, language } = useI18n();
   const isRelationshipOnlyFlow = mode === 'create' && relationshipOnly;
   const [useDetailedFlow, setUseDetailedFlow] = useState(false);
@@ -1196,6 +1206,7 @@ function PersonFormDialogContent({
                     <TextInput
                       outlineStyle={{ borderRadius: 16 }}
                       mode="outlined"
+                      ref={birthPlaceRef as never}
                       label={t(K.treeSettings.birthPlace)}
                       value={birthPlace}
                       onChangeText={setBirthPlace}
@@ -1206,7 +1217,7 @@ function PersonFormDialogContent({
 
                   <View style={styles.sectionSpacing}>
                     <Text variant="titleSmall">{t(K.personForm.birthDate)}</Text>
-                    <TextInput mode="outlined" label={t(K.ui.dateOrYearOptional)} value={birthDate} disabled={isBusy}
+                    <TextInput ref={birthDateRef as never} mode="outlined" label={t(K.ui.dateOrYearOptional)} value={birthDate} disabled={isBusy}
                       placeholder="1940, ~1940, or 1940-06-15" onChangeText={setBirthDate} />
                     <HelperText type="info" visible>{t(K.ui.leaveBlankIfUnknownUse1940)}</HelperText>
                     <View style={styles.birthDateActions}>

@@ -11,6 +11,8 @@ import { getThemeChrome } from '../../../constants/styles';
 import { useI18n } from '../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../i18n/keys';
 import { buildProfileSuggestions, getPersonRelationshipCounts, getProfileCompletionChecks } from './suggestions';
+import { CompletenessRing } from './completeness-ring';
+import { nextMissingField, type CompletenessField } from '../../../components/profile-completeness';
 
 const styles = StyleSheet.create({
   sectionHeader: {
@@ -261,7 +263,7 @@ type ProfileOverviewCardProps = {
   linkedCollaboratorLabel?: string | null;
   isCurrentUsersPerson?: boolean;
   onOpenHelperDialog?: () => void;
-  onEdit?: () => void;
+  onEdit?: (field?: 'birthDate' | 'birthPlace') => void;
   onOpenPhotos?: () => void;
   onOpenNotes?: () => void;
   onAddRelationship?: () => void;
@@ -310,6 +312,13 @@ export function ProfileOverviewCard({
   const { checks } = getProfileCompletionChecks(person, relationships);
   const completedCount = checks.filter(Boolean).length;
   const completionProgress = getStrengthProgress(completedCount, checks.length);
+  const nextField = nextMissingField(checks);
+  const openMissingField = (field: CompletenessField) => {
+    if (field === 'birthDate' || field === 'birthPlace') onEdit?.(field);
+    else if (field === 'story') onOpenNotes?.();
+    else if (field === 'photo') onOpenPhotos?.();
+    else onAddRelationship?.();
+  };
   const suggestions = buildProfileSuggestions(person, relationships, t);
   const totalFamilyLinks = relationshipCounts.parents + relationshipCounts.partners + relationshipCounts.children;
   const spotlightTextColor = theme.colors.onPrimaryContainer;
@@ -400,22 +409,13 @@ export function ProfileOverviewCard({
                 {t(K.personProfile.essentialsRecorded, { filled: completedCount, total: checks.length })}
               </Text>
             </View>
-            <View style={[styles.spotlightMetricWrap, { backgroundColor: chrome.primaryCardBackground }]}>
-              <Text variant="headlineMedium" style={{ color: spotlightTextColor }}>{Math.round(completionProgress * 100)}%</Text>
-              <Text variant="labelMedium" style={[styles.spotlightMetricLabel, { color: spotlightSubtextColor }]}>
-                {t(K.common.done)}
-              </Text>
-            </View>
-          </View>
-          <View style={[styles.progressTrack, { backgroundColor: theme.colors.outlineVariant }]}>
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  backgroundColor: theme.colors.primary,
-                  width: `${Math.max(0, Math.min(100, Math.round(completionProgress * 100)))}%`,
-                },
-              ]}
+            <CompletenessRing
+              checks={checks}
+              progress={completionProgress}
+              next={nextField}
+              textColor={spotlightTextColor}
+              subtextColor={spotlightSubtextColor}
+              onPress={canEdit ? openMissingField : undefined}
             />
           </View>
           <Text variant="bodyLarge" style={[styles.spotlightToneText, { color: spotlightTextColor }]}>

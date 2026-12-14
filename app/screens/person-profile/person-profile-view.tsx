@@ -135,6 +135,7 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
   })));
 
   const [editorVisible, setEditorVisible] = useState(false);
+  const [editorFocus, setEditorFocus] = useState<'birthDate' | 'birthPlace' | null>(null);
   const [relationshipDialog, setRelationshipDialog] = useState<RelationshipDialogState>({ visible: false, relationship: null });
   const [relationshipAddFlowVisible, setRelationshipAddFlowVisible] = useState(false);
   const [lifeEventDialog, setLifeEventDialog] = useState<LifeEventDialogState>({ visible: false, event: null });
@@ -1002,7 +1003,7 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
             linkedCollaboratorLabel={linkedCollaborator?.displayName || linkedCollaborator?.email || null}
             isCurrentUsersPerson={isCurrentUsersPerson}
             onOpenHelperDialog={() => openHelperDialog('tabs')}
-            onEdit={() => setEditorVisible(true)}
+            onEdit={(field) => { setEditorFocus(field ?? null); setEditorVisible(true); }}
             onOpenPhotos={() => {
               setActiveTab('memories-gallery');
               setMemorySectionTab('photos');
@@ -1141,12 +1142,13 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
       ) : null}
       <PersonFormDialog
         visible={editorVisible}
+        focusField={editorFocus}
         mode="edit"
         person={person}
         loading={mutating}
         existingLastNames={existingLastNames}
         relationshipCandidates={people.filter((candidate) => candidate.id !== person.id)}
-        onDismiss={() => setEditorVisible(false)}
+        onDismiss={() => { setEditorVisible(false); setEditorFocus(null); }}
         onSubmit={handlePersonSubmit}
         onDelete={canEdit ? async () => {
           if (!user?.id) return;

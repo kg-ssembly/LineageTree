@@ -260,6 +260,7 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
   const [memorySectionTab, setMemorySectionTab] = useState<MemorySectionTabKey>('events');
   const [relationshipSectionTab, setRelationshipSectionTab] = useState<RelationshipSectionTabKey>('insight');
   const [editorVisible, setEditorVisible] = useState(false);
+  const [editorFocus, setEditorFocus] = useState<'birthDate' | 'birthPlace' | null>(null);
   const [relationshipDialog, setRelationshipDialog] = useState<RelationshipDialogState>({ visible: false, relationship: null });
   const [relationshipAddFlowVisible, setRelationshipAddFlowVisible] = useState(false);
   const [lifeEventDialog, setLifeEventDialog] = useState<LifeEventDialogState>({ visible: false, event: null });
@@ -1007,7 +1008,7 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
             preferredPhoto={preferredPhoto}
             relationships={relationships}
             canEdit={canEditLinkedProfile}
-            onEdit={() => setEditorVisible(true)}
+            onEdit={(field) => { setEditorFocus(field ?? null); setEditorVisible(true); }}
             onOpenPhotos={() => {
               setActiveTab('memories');
               setMemorySectionTab('photos');
@@ -1128,12 +1129,13 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
 
       <PersonFormDialog
         visible={editorVisible}
+        focusField={editorFocus}
         mode="edit"
         person={linkedPerson}
         loading={mutating}
         existingLastNames={existingLastNames}
         relationshipCandidates={people.filter((candidate) => candidate.id !== linkedPerson?.id)}
-        onDismiss={() => setEditorVisible(false)}
+        onDismiss={() => { setEditorVisible(false); setEditorFocus(null); }}
         onSubmit={handlePersonSubmit}
         onDelete={canEditLinkedProfile && linkedPerson ? async () => {
           if (!user?.id) {
