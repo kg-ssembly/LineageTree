@@ -1594,6 +1594,23 @@ export const I18N_KEYS = {
     nextParents: 'completeness.nextParents',
     nextFamily: 'completeness.nextFamily',
   },
+  quickSearch: {
+    title: 'quickSearch.title',
+    placeholder: 'quickSearch.placeholder',
+    screens: 'quickSearch.screens',
+    people: 'quickSearch.people',
+    noResults: 'quickSearch.noResults',
+    searching: 'quickSearch.searching',
+    hint: 'quickSearch.hint',
+    shortcut: 'quickSearch.shortcut',
+    openScreen: 'quickSearch.openScreen',
+    openPerson: 'quickSearch.openPerson',
+    kwTree: 'quickSearch.kwTree',
+    kwNotifications: 'quickSearch.kwNotifications',
+    kwSettings: 'quickSearch.kwSettings',
+    kwProfile: 'quickSearch.kwProfile',
+    kwMembers: 'quickSearch.kwMembers',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -3111,6 +3128,21 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.completeness.nextPhoto]: "Add a photo",
   [I18N_KEYS.completeness.nextParents]: "Add parents",
   [I18N_KEYS.completeness.nextFamily]: "Add a partner or child",
+  [I18N_KEYS.quickSearch.title]: "Search people and screens",
+  [I18N_KEYS.quickSearch.placeholder]: "Type a name or a screen",
+  [I18N_KEYS.quickSearch.screens]: "Screens",
+  [I18N_KEYS.quickSearch.people]: "People",
+  [I18N_KEYS.quickSearch.noResults]: "Nothing matches “{query}”",
+  [I18N_KEYS.quickSearch.searching]: "Searching the whole tree…",
+  [I18N_KEYS.quickSearch.hint]: "↑ ↓ to move · Enter to open · Esc to close",
+  [I18N_KEYS.quickSearch.shortcut]: "Ctrl K",
+  [I18N_KEYS.quickSearch.openScreen]: "Go to {name}",
+  [I18N_KEYS.quickSearch.openPerson]: "Open {name}'s profile",
+  [I18N_KEYS.quickSearch.kwTree]: "family tree canvas timeline",
+  [I18N_KEYS.quickSearch.kwNotifications]: "activity approvals requests",
+  [I18N_KEYS.quickSearch.kwSettings]: "tree settings members access invite",
+  [I18N_KEYS.quickSearch.kwProfile]: "my profile account language theme",
+  [I18N_KEYS.quickSearch.kwMembers]: "people family list",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;

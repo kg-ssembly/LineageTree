@@ -24,6 +24,7 @@ import type { useMainScreenController } from './main-controller';
 import { MainNoTreeGate } from './main-no-tree-gate';
 import { TreeDetailNodeQuickActionsDialog } from '../profile-shared';
 import { MainTabNavigator } from './main-tab-navigator';
+import { QuickSearch } from './quick-search-dialog';
 
 const styles = StyleSheet.create({
   container: {
@@ -88,6 +89,15 @@ export function MainScreenView({ controller }: { controller: ReturnType<typeof u
       <ScreenBackground />
       <SyncStatusBanner />
       <MainTabNavigator controller={controller} noTreeGate={noTreeGate} styles={styles} />
+      <QuickSearch
+        treeId={controller.selectedTree?.id ?? null}
+        people={controller.people}
+        onOpenScreen={(name) => {
+          if (name === 'members') controller.memberProfileNavigation.navigate('members');
+          controller.navigation.navigate('Main', { screen: name });
+        }}
+        onOpenPerson={(person) => controller.openPersonProfile(person)}
+      />
       {isWaitingForInitialTreeSelection ? <View style={[StyleSheet.absoluteFillObject, { zIndex: 10, backgroundColor: controller.theme.colors.background, justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={controller.theme.colors.primary} />
       </View> : null}
