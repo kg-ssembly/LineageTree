@@ -60,6 +60,19 @@ test('tree viewers cannot upload or replace photos', async () => {
   await assertSucceeds(uploadBytes(ref(editor, 'treePhotos/test/test/editor-photo.jpg'), new Uint8Array([1]), { contentType: 'image/jpeg' }));
   await assertFails(uploadBytes(ref(editor, 'treePhotos/test/test/oversize.jpg'), new Uint8Array(2 * 1024 * 1024 + 1), { contentType: 'image/jpeg' }));
 });
+test('voice notes: editors upload their own audio up to 5 MB; viewers and other types are refused', async () => {
+  const viewer = env.authenticatedContext('viewer').storage();
+  const editor = env.authenticatedContext('editor').storage();
+  const audio = { contentType: 'audio/mp4' };
+  await assertSucceeds(uploadBytes(ref(editor, 'treeAudio/test/test/editor-1.m4a'), new Uint8Array([1]), audio));
+  await assertSucceeds(getBytes(ref(viewer, 'treeAudio/test/test/editor-1.m4a')));
+  await assertFails(uploadBytes(ref(viewer, 'treeAudio/test/test/viewer-1.m4a'), new Uint8Array([1]), audio));
+  await assertFails(uploadBytes(ref(editor, 'treeAudio/test/test/owner-1.m4a'), new Uint8Array([1]), audio));
+  await assertFails(uploadBytes(ref(editor, 'treeAudio/test/test/editor-2.m4a'), new Uint8Array(5 * 1024 * 1024 + 1), audio));
+  await assertFails(uploadBytes(ref(editor, 'treeAudio/test/test/editor-3.html'), new Uint8Array([1]), { contentType: 'text/html' }));
+  // Recordings are never replaced in place, so an approved note cannot be swapped later.
+  await assertFails(uploadBytes(ref(editor, 'treeAudio/test/test/editor-1.m4a'), new Uint8Array([2]), audio));
+});
 test('ordered activity includes newest records and pending work remains separately accessible', async () => {
   const batch = admin.batch();
   for (let i = 0; i < 125; i++) batch.set(admin.doc(`notifications/n${String(i).padStart(3, '0')}`), {

@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Button, Chip, Dialog, IconButton, Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, CachedImage, GlobalStyles, HorizontalTabStrip, Reveal, SectionCard, TabStripCard } from '../../../../components';
-import type { NewPersonPhotoInput, PersonLifeEvent, PersonPhoto, PersonRecord } from '../../../../components/dto/person';
+import type { NewPersonPhotoInput, PersonLifeEvent, PersonPhoto, PersonRecord, PersonVoiceNote } from '../../../../components/dto/person';
 import { formatPersonDate } from '../../../../components/dto/person';
 import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import { getFamilyMemberCardStyle } from '../../profile-shared/profile-card-shared';
+import { VoiceNotesPanel } from './voice-notes-panel';
 
 const styles = GlobalStyles.personProfile;
 const dialogChrome = GlobalStyles.dialogChrome;
@@ -88,6 +89,8 @@ export function PersonMemoriesSection({
   onOpenViewer,
   onAddLifeEvent,
   onEditLifeEvent,
+  voiceNoteUser,
+  onSaveVoiceNotes,
 }: {
   person: PersonRecord;
   preferredPhoto: PersonPhoto | null | undefined;
@@ -107,6 +110,8 @@ export function PersonMemoriesSection({
   onOpenViewer: (index: number) => void;
   onAddLifeEvent: () => void;
   onEditLifeEvent: (event: PersonLifeEvent) => void;
+  voiceNoteUser?: { id: string; label: string };
+  onSaveVoiceNotes?: (voiceNotes: PersonVoiceNote[]) => Promise<void>;
   selectedPhotoId: string | null;
   setSelectedPhotoId: (photoId: string | null) => void;
 }) {
@@ -198,6 +203,7 @@ export function PersonMemoriesSection({
           <Text variant="bodyMedium" style={[styles.notesText, { color: theme.colors.onSurfaceVariant }]}>
             {person.notes || t(K.memories.noStoryNoteYet)}
           </Text>
+          <VoiceNotesPanel person={person} canEdit={canEdit} userId={voiceNoteUser?.id} userLabel={voiceNoteUser?.label} onSave={onSaveVoiceNotes} />
         </View>
       ) : null}
 

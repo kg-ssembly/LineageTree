@@ -19,7 +19,7 @@ import type { PersonRelationshipMode } from '../../../components/person-relation
 import type { PendingRelationshipMode, PersonFormSubmission } from '../../../components/person-form-dialog';
 import { useAuthStore } from '../../../stores/auth-store';
 import { useTreeStore } from '../../../stores/tree-store';
-import type { NewPersonPhotoInput, PersonLifeEvent, PersonMutationPayload, PersonPhoto, PersonRecord } from '../../../components/dto/person';
+import type { NewPersonPhotoInput, PersonLifeEvent, PersonMutationPayload, PersonPhoto, PersonRecord, PersonVoiceNote } from '../../../components/dto/person';
 import {
   getDisplayPersonPhoto,
   getLifeEventTypeLabel,
@@ -556,6 +556,11 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
     }
   };
 
+  const handleSaveVoiceNotes = async (voiceNotes: PersonVoiceNote[]) => {
+    if (!user?.id || !person) return;
+    await updatePerson(user.id, person, buildPersonMutationPayload(person, { voiceNotes }));
+  };
+
   const addPhotoFromPickerResult = async (result: ImagePicker.ImagePickerResult) => {
     if (result.canceled || result.assets.length === 0) {
       return;
@@ -1085,6 +1090,8 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
             onOpenViewer={setViewerIndex}
             onAddLifeEvent={() => setLifeEventDialog({ visible: true, event: null })}
             onEditLifeEvent={(event) => setLifeEventDialog({ visible: true, event })}
+            voiceNoteUser={user?.id ? { id: user.id, label: user.displayName || user.email || '' } : undefined}
+            onSaveVoiceNotes={handleSaveVoiceNotes}
           />
         ) : null}
       </ScrollView>

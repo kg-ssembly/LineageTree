@@ -94,6 +94,7 @@ async function preparePersonUpdatePreview(
     notes: input.notes.trim(),
     lifeEvents: normaliseLifeEvents(input.lifeEvents),
     photos: nextPhotos,
+    voiceNotes: input.voiceNotes ?? person.voiceNotes ?? [],
     preferredPhotoId: nextPhotos.some((photo) => photo.id === preferredPhotoId) ? preferredPhotoId : '',
     updatedAt: timestamp,
   };

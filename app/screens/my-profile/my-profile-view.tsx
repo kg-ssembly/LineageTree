@@ -1070,6 +1070,11 @@ export function UserProfileTabContent({ onSignOut, authLoading, treeContext }: U
             photoProcessing={photoProcessing}
             onAddLifeEvent={() => setLifeEventDialog({ visible: true, event: null })}
             onEditLifeEvent={(event) => setLifeEventDialog({ visible: true, event })}
+            voiceNoteUser={user?.id ? { id: user.id, label: user.displayName || user.email || '' } : undefined}
+            onSaveVoiceNotes={async (voiceNotes) => {
+              if (!user?.id || !linkedPerson) return;
+              await updatePerson(user.id, linkedPerson, buildPersonMutationPayload(linkedPerson, { voiceNotes }));
+            }}
             onOpenViewer={setViewerIndex}
           />
         ) : null}

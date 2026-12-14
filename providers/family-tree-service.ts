@@ -93,6 +93,8 @@ export interface DiscoverableTreeSummary {
 }
 
 
+export { uploadVoiceNote, deleteVoiceNoteFile } from './family-tree-photo-service';
+
 export {
   addCollaboratorToTree,
   assignTreePersonToUser,

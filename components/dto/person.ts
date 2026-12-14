@@ -27,6 +27,46 @@ export interface PersonPhoto {
   createdAt: string;
 }
 
+/** A recorded voice memory, stored at treeAudio/{treeId}/{personId}/{userId}-{time}.m4a. */
+export interface PersonVoiceNote {
+  id: string;
+  url: string;
+  path: string;
+  title: string;
+  durationMs: number;
+  recordedByUserId: string;
+  recordedByLabel?: string;
+  createdAt: string;
+}
+
+export const MAX_VOICE_NOTE_MS = 3 * 60_000;
+export const MAX_VOICE_NOTE_BYTES = 5 * 1024 * 1024;
+export const MAX_VOICE_NOTES_PER_PERSON = 30;
+
+/** Keeps only well-formed voice notes stored under this person's audio folder. */
+export function normaliseVoiceNotes(raw: unknown, scope?: { treeId: string; personId: string }): PersonVoiceNote[] {
+  if (!Array.isArray(raw)) return [];
+  const prefix = scope ? `treeAudio/${scope.treeId}/${scope.personId}/` : 'treeAudio/';
+  const seen = new Set<string>();
+  return raw.flatMap((entry): PersonVoiceNote[] => {
+    const note = entry as Partial<PersonVoiceNote> | null;
+    if (!note || typeof note.path !== 'string' || typeof note.url !== 'string' || !note.path.startsWith(prefix) || note.path.includes('..')) return [];
+    const id = typeof note.id === 'string' && note.id ? note.id.slice(0, 120) : note.path;
+    if (seen.has(id)) return [];
+    seen.add(id);
+    return [{
+      id,
+      path: note.path,
+      url: note.url,
+      title: typeof note.title === 'string' ? note.title.trim().slice(0, 120) : '',
+      durationMs: Math.max(0, Math.min(MAX_VOICE_NOTE_MS, Number(note.durationMs) || 0)),
+      recordedByUserId: typeof note.recordedByUserId === 'string' ? note.recordedByUserId : '',
+      ...(typeof note.recordedByLabel === 'string' ? { recordedByLabel: note.recordedByLabel.slice(0, 120) } : {}),
+      createdAt: typeof note.createdAt === 'string' ? note.createdAt : '',
+    }];
+  }).slice(0, MAX_VOICE_NOTES_PER_PERSON);
+}
+
 export interface NewPersonPhotoInput {
   uri: string;
   description?: string;
@@ -68,6 +108,7 @@ export interface PersonRecord {
   notes: string;
   lifeEvents: PersonLifeEvent[];
   photos: PersonPhoto[];
+  voiceNotes?: PersonVoiceNote[];
   /** Google profile image used as a fallback until the family adds a photo. */
   profilePhotoUrl?: string;
   preferredPhotoId: string;
@@ -100,6 +141,8 @@ export interface PersonMutationPayload extends PersonInput {
   removedPhotos: PersonPhoto[];
   newPhotoUris: string[];
   newPhotos?: NewPersonPhotoInput[];
+  /** Replaces the voice notes when given (already uploaded to Storage). */
+  voiceNotes?: PersonVoiceNote[];
   surnameVariantHints?: string[];
 }
 

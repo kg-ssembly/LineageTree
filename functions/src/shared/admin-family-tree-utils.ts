@@ -3,6 +3,7 @@ import type { DocumentData, DocumentReference, Firestore } from 'firebase-admin/
 import type { ApprovalRequest } from '../../../components/dto/approval';
 import type { MergeConflictChoice, MergeRequestRecord, MergeRequestSnapshot } from '../../../components/dto/merge';
 import type { PersonLifeEvent, PersonPhoto, PersonRecord } from '../../../components/dto/person';
+import { normaliseVoiceNotes } from '../../../components/dto/person';
 import type { RelationshipRecord } from '../../../components/dto/relationship';
 import { DEFAULT_PARENT_CHILD_RELATIONSHIP_KIND, DEFAULT_SPOUSE_RELATIONSHIP_STATUS } from '../../../components/dto/relationship';
 import type { FamilyTree, SurnameVariantGroup, TreeCollaborator, TreeMembershipHistoryEntry } from '../../../components/dto/tree';
@@ -192,6 +193,7 @@ export function mapPersonData(id: string, data: DocumentData): PersonRecord {
     notes: asSafeString(data.notes),
     lifeEvents: Array.isArray(data.lifeEvents) ? data.lifeEvents.map(mapLifeEvent) : [],
     photos: Array.isArray(data.photos) ? data.photos.map(mapPhoto) : [],
+    voiceNotes: normaliseVoiceNotes(data.voiceNotes),
     preferredPhotoId: asSafeString(data.preferredPhotoId),
     createdAt: data.createdAt ?? nowIso(),
     updatedAt: data.updatedAt ?? data.createdAt ?? nowIso(),

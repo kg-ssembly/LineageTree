@@ -3,6 +3,7 @@ import type { ApprovalRequest, ApprovalRequestPayload } from '../components/dto/
 import type { MergeApproval, MergeConflictChoice, MergeHistoryRecord, MergePreview, MergeRequestRecord, MergeRequestSnapshot } from '../components/dto/merge';
 import type { AppNotification, NotificationActivityState } from '../components/dto/notification';
 import type { PersonLifeEvent, PersonPhoto, PersonRecord } from '../components/dto/person';
+import { normaliseVoiceNotes } from '../components/dto/person';
 import type { RelationshipRecord } from '../components/dto/relationship';
 import { DEFAULT_PARENT_CHILD_RELATIONSHIP_KIND, DEFAULT_SPOUSE_RELATIONSHIP_STATUS } from '../components/dto/relationship';
 import type { FamilyTree, KinshipSystem, SurnameVariantGroup, TreeCollaborator, TreeMembershipHistoryEntry, TreeRole } from '../components/dto/tree';
@@ -250,6 +251,7 @@ export function mapPerson(snapshot: QueryDocumentSnapshot): PersonRecord {
     notes: data.notes ?? '',
     lifeEvents: Array.isArray(data.lifeEvents) ? data.lifeEvents.map(mapLifeEvent) : [],
     photos: Array.isArray(data.photos) ? data.photos.map(mapPhoto) : [],
+    voiceNotes: normaliseVoiceNotes(data.voiceNotes),
     profilePhotoUrl: typeof data.profilePhotoUrl === 'string' && data.profilePhotoUrl.trim() ? data.profilePhotoUrl.trim() : undefined,
     preferredPhotoId: data.preferredPhotoId ?? '',
     createdAt: data.createdAt ?? nowIso(),

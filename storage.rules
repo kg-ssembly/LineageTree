@@ -26,6 +26,11 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(jpeg|png|webp|heic|heif)');
     }
 
+    function isAudioUpload(maxBytes) {
+      return request.resource.size <= maxBytes
+        && request.resource.contentType.matches('audio/(mp4|m4a|x-m4a|aac|mpeg|webm|ogg|wav|x-wav)');
+    }
+
     // Users can only read/write their own folder, and only images up to 5 MB.
     match /users/{userId}/{allPaths=**} {
       allow read, delete: if isOwner(userId);
@@ -35,6 +40,13 @@ service firebase.storage {
     match /treePhotos/{treeId}/{personId}/{allPaths=**} {
       allow read: if isTreeMember(treeId);
       allow create, update: if isTreeEditor(treeId) && isImageUpload(2 * 1024 * 1024);
+      allow delete: if isTreeEditor(treeId);
+    }
+
+    // Voice-note memories: editors upload their own recordings (named {uid}-...), audio only, up to 5 MB.
+    match /treeAudio/{treeId}/{personId}/{fileName} {
+      allow read: if isTreeMember(treeId);
+      allow create: if isTreeEditor(treeId) && fileName.matches(request.auth.uid + '-.*') && isAudioUpload(5 * 1024 * 1024);
       allow delete: if isTreeEditor(treeId);
     }
   }

@@ -51,6 +51,12 @@ export class ApprovalSubmissionFunction {
           }
         }
       }
+      if (payload.afterPerson?.voiceNotes) {
+        const approvedAudio = new Set((current?.voiceNotes ?? []).map(note => note.path));
+        for (const note of payload.afterPerson.voiceNotes) {
+          if (!approvedAudio.has(note.path) && !String(note.path).startsWith(`treeAudio/${tree.id}/${target.id}/${actor}-`)) throw new HttpsError('permission-denied', 'A voice note belongs to another profile.');
+        }
+      }
       // Never trust caller-provided Storage cleanup paths.
       payload.cleanupPhotos = [];
       payload.uploadedPhotos = [];

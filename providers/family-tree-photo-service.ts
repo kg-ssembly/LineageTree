@@ -5,7 +5,8 @@ import {
   ref,
   uploadBytesResumable,
 } from 'firebase/storage';
-import type { NewPersonPhotoInput, PersonPhoto } from '../components/dto/person';
+import type { NewPersonPhotoInput, PersonPhoto, PersonVoiceNote } from '../components/dto/person';
+import { MAX_VOICE_NOTE_BYTES, MAX_VOICE_NOTE_MS } from '../components/dto/person';
 import { cropPhotoForPreferredDisplay, MAX_PHOTO_BYTES } from '../components/photo-utils';
 import { storage } from './firebase-provider';
 import { nowIso } from './family-tree-shared';
@@ -181,4 +182,40 @@ async function uploadWithProgress(storageRef: ReturnType<typeof ref>, blob: Blob
       }, reject, () => resolve());
     });
   } finally { useSyncStatusStore.setState({ upload: null }); }
+}
+
+/** Uploads a recorded voice note to treeAudio/{treeId}/{personId}/{userId}-{time}.{ext}. */
+export async function uploadVoiceNote(
+  actorUserId: string,
+  treeId: string,
+  personId: string,
+  recording: { uri: string; durationMs: number; title: string; recordedByLabel?: string },
+): Promise<PersonVoiceNote> {
+  const blob = await uriToBlob(recording.uri);
+  if (blob.size > MAX_VOICE_NOTE_BYTES) throw new Error('Voice notes must be smaller than 5 MB.');
+  // Web records WebM/Opus; native records AAC in an MP4 (.m4a) container.
+  const isWebm = (blob.type || '').includes('webm') || recording.uri.startsWith('blob:');
+  const contentType = isWebm ? 'audio/webm' : 'audio/mp4';
+  const id = `${Date.now()}`;
+  const path = `treeAudio/${treeId}/${personId}/${actorUserId}-${id}.${isWebm ? 'webm' : 'm4a'}`;
+  const storageRef = ref(storage, path);
+  await uploadWithProgress(storageRef, blob, contentType, 'Uploading voice note');
+  return {
+    id,
+    path,
+    url: await getDownloadURL(storageRef),
+    title: recording.title.trim().slice(0, 120),
+    durationMs: Math.min(MAX_VOICE_NOTE_MS, Math.max(0, Math.round(recording.durationMs))),
+    recordedByUserId: actorUserId,
+    ...(recording.recordedByLabel ? { recordedByLabel: recording.recordedByLabel } : {}),
+    createdAt: nowIso(),
+  };
+}
+
+export async function deleteVoiceNoteFile(path: string) {
+  try {
+    await deleteObject(ref(storage, path));
+  } catch {
+    // Already gone.
+  }
 }

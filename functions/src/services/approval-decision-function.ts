@@ -4,6 +4,8 @@ import type { Firestore, Transaction, DocumentData } from 'firebase-admin/firest
 import type { ApprovalRequestPayload } from '../../../components/dto/approval';
 import { archivePerson } from './person-recovery-function';
 import { mapApprovalRequestData, mapPersonData, mapRelationshipData, normaliseLifeEvents, deleteStoragePhotos } from '../shared/admin-family-tree-utils';
+import { normaliseVoiceNotes } from '../../../components/dto/person';
+import type { PersonPhoto, PersonRecord } from '../../../components/dto/person';
 import { getPersonValidationFeedback, validateProposedRelationship } from '../../../components/family-tree-validation';
 
 type Write = () => void;
@@ -56,7 +58,7 @@ export class ApprovalDecisionFunction {
         ...(decision === 'approve' ? { appliedAt: timestamp } : {}), updatedAt: timestamp,
       });
       tx.update(tree.ref, { updatedAt: timestamp });
-      return decision === 'reject' ? [...(request.payload.uploadedPhotos ?? []), ...(request.payload.cleanupPhotos ?? [])] : [];
+      return [...(decision === 'reject' ? [...(request.payload.uploadedPhotos ?? []), ...(request.payload.cleanupPhotos ?? [])] : []), ...voiceNoteCleanup(request.payload, decision)];
     });
     // Storage cleanup must never cause the committed decision to be reported as failed.
     if (cleanup.length) {
@@ -189,6 +191,7 @@ export class ApprovalDecisionFunction {
         if (next[key] !== undefined) fields[key] = next[key];
       }
       fields.lifeEvents = normaliseLifeEvents(next.lifeEvents);
+      if (next.voiceNotes !== undefined) fields.voiceNotes = normaliseVoiceNotes(next.voiceNotes, { treeId, personId: next.id });
       fields.updatedAt = timestamp;
       fields.linkedOrigin = '';
       if (operation === 'create-person') {
@@ -243,4 +246,14 @@ export class ApprovalDecisionFunction {
     if (writes.length > 400) throw new HttpsError('failed-precondition', 'This change needs administrator assistance.');
     writes.forEach((write) => write());
   }
+}
+
+/** Audio files to delete after a decision: the new recordings of a rejected change, or the
+ *  recordings an applied change removed. Returned as photo-shaped paths for deleteStoragePhotos. */
+export function voiceNoteCleanup(payload: { beforePerson?: PersonRecord | null; afterPerson?: PersonRecord | null }, decision: 'approve' | 'reject'): PersonPhoto[] {
+  if (!payload.afterPerson?.voiceNotes) return [];
+  const before = new Set((payload.beforePerson?.voiceNotes ?? []).map((note) => note.path));
+  const after = new Set(payload.afterPerson.voiceNotes.map((note) => note.path));
+  const paths = decision === 'reject' ? [...after].filter((path) => !before.has(path)) : [...before].filter((path) => !after.has(path));
+  return paths.filter((path) => path.startsWith('treeAudio/')).map((path) => ({ id: path, url: '', path, createdAt: '' }));
 }
