@@ -46,9 +46,11 @@ test('discoverability does not expose private tree or account documents', async 
 test('private user photo folders reject reads and writes from other accounts', async () => {
   const owner = env.authenticatedContext('owner').storage();
   const outsider = env.authenticatedContext('outsider').storage();
-  await assertSucceeds(uploadBytes(ref(owner, 'users/owner/test.jpg'), new Uint8Array([1, 2, 3])));
+  await assertSucceeds(uploadBytes(ref(owner, 'users/owner/test.jpg'), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' }));
+  await assertFails(uploadBytes(ref(owner, 'users/owner/oversize.jpg'), new Uint8Array(5 * 1024 * 1024 + 1), { contentType: 'image/jpeg' }));
+  await assertFails(uploadBytes(ref(owner, 'users/owner/script.html'), new Uint8Array([1]), { contentType: 'text/html' }));
   await assertFails(getBytes(ref(outsider, 'users/owner/test.jpg')));
-  await assertFails(uploadBytes(ref(outsider, 'users/owner/forbidden.jpg'), new Uint8Array([1])));
+  await assertFails(uploadBytes(ref(outsider, 'users/owner/forbidden.jpg'), new Uint8Array([1]), { contentType: 'image/jpeg' }));
 });
 
 test('tree viewers cannot upload or replace photos', async () => {

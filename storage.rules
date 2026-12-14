@@ -21,16 +21,20 @@ service firebase.storage {
       return signedIn() && request.auth.uid in treeDoc(treeId).data.editorIds;
     }
 
-    // Users can only read/write their own folder
+    function isImageUpload(maxBytes) {
+      return request.resource.size <= maxBytes
+        && request.resource.contentType.matches('image/(jpeg|png|webp|heic|heif)');
+    }
+
+    // Users can only read/write their own folder, and only images up to 5 MB.
     match /users/{userId}/{allPaths=**} {
-      allow read, write: if isOwner(userId);
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isImageUpload(5 * 1024 * 1024);
     }
 
     match /treePhotos/{treeId}/{personId}/{allPaths=**} {
       allow read: if isTreeMember(treeId);
-      allow create, update: if isTreeEditor(treeId)
-        && request.resource.size <= 2 * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png|webp|heic|heif)');
+      allow create, update: if isTreeEditor(treeId) && isImageUpload(2 * 1024 * 1024);
       allow delete: if isTreeEditor(treeId);
     }
   }
