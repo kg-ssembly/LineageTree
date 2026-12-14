@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+// The current version, so the What's new dialog stays closed.
+const APP_VERSION = JSON.parse(readFileSync(resolve('app.json'), 'utf8')).expo.version as string;
 const backend = createRequire(resolve('functions/package.json'));
 const { initializeApp, getApps } = backend('firebase-admin/app');
 const { getAuth } = backend('firebase-admin/auth');
@@ -12,7 +15,7 @@ test.beforeAll(async () => {
   const auth = getAuth(app); const db = getFirestore(app);
   try { await auth.createUser({ uid: 'journey-owner', email: 'journey@example.invalid', password: 'Test-password-123', displayName: 'Journey Family' }); }
   catch (error) { if ((error as { code: string }).code !== 'auth/uid-already-exists') throw error; }
-  await db.doc('users/journey-owner').set({ id: 'journey-owner', email: 'journey@example.invalid', displayName: 'Journey Family', lastSeenAppVersion: '1.0.15', discoverabilityPromptSeenAt: new Date().toISOString(), preferredLanguage: 'en' });
+  await db.doc('users/journey-owner').set({ id: 'journey-owner', email: 'journey@example.invalid', displayName: 'Journey Family', lastSeenAppVersion: APP_VERSION, discoverabilityPromptSeenAt: new Date().toISOString(), preferredLanguage: 'en' });
   for (const id of ['journey-tree', 'second-tree']) await db.doc(`trees/${id}`).set({ name: id === 'journey-tree' ? 'Journey Family' : 'Second Family', ownerId: 'journey-owner', memberIds: ['journey-owner'], editorIds: ['journey-owner'], collaborators: [{ userId: 'journey-owner', role: 'owner', email: 'journey@example.invalid', displayName: 'Journey Family' }], discoverable: true, personAssignments: {}, membershipHistory: [], surnameVariantGroups: [], searchKeywords: [], connectedTreeIds: [], approvalWindowHours: 24, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' });
 });
 
@@ -24,6 +27,7 @@ test.beforeEach(async () => {
 
 test('invitation survives login and reload, and existing access opens the invited tree', async ({ page }) => {
   await page.goto('/join/second-tree');
+  await page.getByRole('button', { name: 'Use email and password', exact: true }).click();
   await page.getByLabel('Email', { exact: true }).fill('journey@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('Test-password-123');
   await page.getByRole('button', { name: /sign in|log in/i, exact: true }).click();
@@ -38,6 +42,7 @@ test('invitation survives login and reload, and existing access opens the invite
 
 async function openWorkspace(page: import('@playwright/test').Page) {
   await page.goto('/join/journey-tree');
+  await page.getByRole('button', { name: 'Use email and password', exact: true }).click();
   await page.getByLabel('Email', { exact: true }).fill('journey@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('Test-password-123');
   await page.getByRole('button', { name: /sign in|log in/i, exact: true }).click();
