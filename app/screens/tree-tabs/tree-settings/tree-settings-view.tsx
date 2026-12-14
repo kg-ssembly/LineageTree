@@ -33,6 +33,7 @@ import {
   type TreeManagementTabKey,
 } from './tree-settings-shared';
 import { TreesSection } from './trees-section';
+import { FamilyDataSection } from './family-data-section';
 const dialogChrome = GlobalStyles.dialogChrome;
 const styles = GlobalStyles.treeDetail;
 
@@ -562,6 +563,7 @@ function TreeSettingsContent({
             onClearSelfAssignment={onClearSelfAssignment}
             setLinkSearchQuery={setLinkSearchQuery}
           />
+          <FamilyDataSection tree={selectedTree} people={people} relationships={relationships} canEdit={canEdit} />
 </>
         ) : null}
 
