@@ -30,16 +30,31 @@ local browser/emulator tests, performance diagnostics, and migration/deployment 
   - relationship removal
 - Live UI updates through Firestore subscriptions
 
-## Required Firebase environment variables
+## Configuration (not committed)
 
-Set these in your Expo environment before starting the app:
+Secrets and per-project config files are **not** in git. Ask a maintainer for them or recreate them:
 
-- `EXPO_PUBLIC_FIREBASE_API_KEY`
-- `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`
-- `EXPO_PUBLIC_FIREBASE_PROJECT_ID`
-- `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`
-- `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
-- `EXPO_PUBLIC_FIREBASE_APP_ID`
+| File | What it holds | Where to get it |
+| --- | --- | --- |
+| `.env` | `EXPO_PUBLIC_*` app config (copy `.env.example`) | Firebase Console → Project settings → Your apps → Web app config |
+| `google-services.json` | Android Firebase config | Firebase Console → Project settings → Android app → download |
+| `GoogleService-Info.plist` | iOS Firebase config | Firebase Console → Project settings → iOS app → download |
+| `functions/.env.<projectId>` | Functions parameters (copy `functions/.env.example`) | Values from the maintainer; `SENDGRID_API_KEY` is a Functions secret (`firebase functions:secrets:set`) |
+
+EAS builds: `.easignore` uploads your local `.env`, `google-services.json` and `GoogleService-Info.plist`
+when you build from your machine. For builds that run without those files (CI, the EAS preview workflow),
+store them in EAS instead:
+
+```powershell
+eas env:create --environment preview --name EXPO_PUBLIC_FIREBASE_API_KEY --value <value> --visibility plaintext
+eas env:create --environment preview --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json
+eas env:create --environment preview --name GOOGLE_SERVICE_INFO_PLIST --type file --value ./GoogleService-Info.plist
+```
+
+The full variable list, including the optional App Check keys, is in `.env.example`. App Check setup: [docs/app-check.md](docs/app-check.md).
+
+Note: these files were committed in earlier history. Firebase web config is public by design, but restrict the API keys
+in Google Cloud Console (HTTP referrers / Android package / iOS bundle) as described in docs/app-check.md.
 
 ## Run locally
 

@@ -1,0 +1,58 @@
+# EAS Build upload rules. EAS uses this file instead of .gitignore when it exists.
+# Keep it in sync with .gitignore.
+# dependencies
+node_modules/
+.npm-cache/
+
+# Expo
+.expo/
+dist/
+.test-dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files. Unlike .gitignore, .env, google-services.json and
+# GoogleService-Info.plist are uploaded so local EAS builds keep working.
+.env*.local
+functions/.env
+functions/.env.*
+
+# IDE
+.idea/
+.vscode/
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# Functions build output: firebase.json runs the build as a predeploy step,
+# and the test scripts build before running.
+/functions/lib/
+playwright-report/
+test-results/
+*-debug.log
+functions/node_modules/
