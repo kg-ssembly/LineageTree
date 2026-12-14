@@ -28,7 +28,12 @@ export function validatePassword(password: string, t: (message: string) => strin
   return null;
 }
 
-export const validateLoginPassword = validatePassword;
+/** Sign-in only needs a password: older accounts may predate the current rules. */
+export function validateLoginPassword(password: string, t: (message: string) => string): string | null {
+  return password ? null : t(K.auth.passwordRequired);
+}
+
+/** New passwords (sign-up) must meet the length and character rules. */
 export const validateSignUpPassword = validatePassword;
 
 export function validateDisplayName(name: string, t: (message: string) => string): string | null {
