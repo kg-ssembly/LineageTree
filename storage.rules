@@ -46,7 +46,7 @@ service firebase.storage {
     // Voice-note memories: editors upload their own recordings (named {uid}-...), audio only, up to 5 MB.
     match /treeAudio/{treeId}/{personId}/{fileName} {
       allow read: if isTreeMember(treeId);
-      allow create: if isTreeEditor(treeId) && fileName.matches(request.auth.uid + '-.*') && isAudioUpload(5 * 1024 * 1024);
+      allow create: if resource == null && isTreeEditor(treeId) && fileName.matches(request.auth.uid + '-.*') && isAudioUpload(5 * 1024 * 1024);
       allow delete: if isTreeEditor(treeId);
     }
   }
