@@ -47,6 +47,7 @@ import { accountError, accountSecurityErrorMessage, assertSameAccount, assertRec
 import { getMobileGoogleIdToken, mobileAuthAvailable, requestMobilePhoneVerification } from '../providers/mobile-auth-provider';
 import { CURRENT_APP_VERSION } from '../constants/app-metadata';
 import { deleteMyAccountServer, markAccountActiveServer } from '../providers/account-lifecycle-service';
+import { runSessionCleanups } from './session-cleanup';
 
 const MAGIC_LINK_EMAIL_STORAGE_KEY = 'lineagetree.emailForSignIn';
 
@@ -636,6 +637,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       phoneRecaptchaVerifier?.clear();
       phoneRecaptchaVerifier = null;
       await firebaseSignOut(auth);
+      await runSessionCleanups();
       await AsyncStorage.removeItem(MAGIC_LINK_EMAIL_STORAGE_KEY).catch(() => {});
       if (userId) {
         const keys = await AsyncStorage.getAllKeys();
@@ -983,6 +985,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const keys = await AsyncStorage.getAllKeys();
       await AsyncStorage.multiRemove(keys.filter((key) => key.includes(userId) || key === MAGIC_LINK_EMAIL_STORAGE_KEY));
       await firebaseSignOut(auth).catch(() => {});
+      await runSessionCleanups();
       set({ user: null, firebaseUser: null, loading: false, accountBusy: false });
     } catch (error: any) {
       const message = error?.message?.replace(/^Firebase(?:Error)?:\s*/i, '').replace(/\s*\(functions\/[^)]+\)\.?$/i, '')

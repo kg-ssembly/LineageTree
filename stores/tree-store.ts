@@ -1,6 +1,7 @@
 import { subscribeToTreeGraph } from '../providers/tree-graph-service';
 import { trackOperation } from './operation-store';
 import { selectiveStorage } from './selective-storage';
+import { registerSessionCleanup } from './session-cleanup';
 import { startMetric, finishMetric } from '../components/performance-metrics';
 import { useSyncStatusStore } from './sync-status-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -1051,3 +1052,9 @@ export const useTreeStore = create<TreeState>()(persist((set, get) => {
     relationships: state.relationships,
   }),
 }));
+
+// Signing out must not leave the previous account's people and relationships cached on the device.
+registerSessionCleanup(async () => {
+  useTreeStore.getState().reset();
+  await useTreeStore.persist.clearStorage();
+});

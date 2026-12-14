@@ -81,6 +81,7 @@ function fixture(providerIds = ['password']) {
     setDoc: async (path, data) => { documents[path] = { ...documents[path], ...data }; },
   };
   const security = loadTypescript('providers/account-security.ts', {});
+  const sessionCleanup = loadTypescript('stores/session-cleanup.ts', {}, { console });
   const { useAuthStore: store } = loadTypescript('stores/auth-store.ts', {
     '@react-native-async-storage/async-storage': storage,
     zustand: { create: createStore },
@@ -100,10 +101,11 @@ function fixture(providerIds = ['password']) {
       requestMobilePhoneVerification: async () => { throw new Error('native unavailable'); },
     },
     '../constants/app-metadata': { CURRENT_APP_VERSION: '1' },
+    './session-cleanup': sessionCleanup,
   }, { document: { getElementById: () => ({}) } });
   store.setState({ user: profile, firebaseUser: user, loading: false });
   return {
-    store, auth, user, profile, calls, documents, storedValues,
+    store, auth, user, profile, calls, documents, storedValues, sessionCleanup,
     setOldLogin: () => { authTime = 1; },
     setCollision: code => { linkError = code; },
     failEmail: () => { verificationFails = true; },
@@ -246,4 +248,30 @@ test('sign-out invalidates an outstanding SMS challenge even after returning to 
   f.auth.currentUser = f.user;
   f.store.setState({ user: f.profile, firebaseUser: f.user });
   await assert.rejects(f.store.getState().verifyPhoneLinkCode('123456'), { code: 'auth/code-expired' });
+});
+
+test('sign-out and account deletion clear locally cached account data', async () => {
+  for (const action of ['signOut', 'deleteAccount']) {
+    const f = fixture();
+    const { persist, createJSONStorage } = require('zustand/middleware');
+    const deviceStorage = new Map([['lineagetree-tree-store', '{}']]);
+    const cachedTrees = createStore(persist(() => ({ people: [{ id: 'grandma' }] }), {
+      name: 'lineagetree-tree-store',
+      storage: createJSONStorage(() => ({
+        getItem: key => deviceStorage.get(key) ?? null,
+        setItem: (key, value) => { deviceStorage.set(key, value); },
+        removeItem: key => { deviceStorage.delete(key); },
+      })),
+    }));
+    cachedTrees.setState({ people: [{ id: 'grandma' }, { id: 'grandpa' }] });
+    assert.ok(deviceStorage.get('lineagetree-tree-store').includes('grandpa'));
+    const unregister = f.sessionCleanup.registerSessionCleanup(async () => {
+      cachedTrees.setState({ people: [] });
+      await cachedTrees.persist.clearStorage();
+    });
+    await f.store.getState()[action]();
+    unregister();
+    assert.deepEqual(cachedTrees.getState().people, [], action);
+    assert.equal(deviceStorage.has('lineagetree-tree-store'), false, action);
+  }
 });
