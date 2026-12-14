@@ -1,7 +1,7 @@
-import { buildTreeInvitationLink } from '../../../../components/tree-invitation-link';
+import { buildTreeInvitationLink, buildTreeInvitationMessage, buildWhatsAppShareUrl } from '../../../../components/tree-invitation-link';
 import { PersonRecoveryPanel } from '../../../../components/person-recovery-panel';
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { FlatList, Linking, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Button, Chip, Dialog, IconButton, Portal, ProgressBar, Text, TextInput, useTheme } from 'react-native-paper';
 import { BUTTON_CHROME, BUTTON_CONTENT_CHROME, FloatingSnackbar, GlobalStyles, HorizontalTabStrip, TabStripCard, InfoDialog, Reveal, ScreenBackground } from '../../../../components';
@@ -567,7 +567,13 @@ function TreeSettingsContent({
 
         {activeManagementTab === 'collaborators' ? (
           <>
-          <View style={[getTreeSettingsFamilyMemberCardStyle(theme), { gap: 8 }]}><Button disabled={!selectedTree.discoverable} onPress={() => { void Share.share({ message: buildTreeInvitationLink(selectedTree.id) }); }}>{t(K.treeTabs.shareInvitationLink)}</Button>
+          <View style={[getTreeSettingsFamilyMemberCardStyle(theme), { gap: 8 }]}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Button icon="share-variant" disabled={!selectedTree.discoverable} onPress={() => { void Share.share({ message: buildTreeInvitationLink(selectedTree.id) }); }}>{t(K.treeTabs.shareInvitationLink)}</Button>
+            <Button icon="whatsapp" mode="contained-tonal" disabled={!selectedTree.discoverable} accessibilityLabel={t(K.invite.shareOnWhatsApp)}
+              onPress={() => { void Linking.openURL(buildWhatsAppShareUrl(buildTreeInvitationMessage(selectedTree.name, buildTreeInvitationLink(selectedTree.id), t(K.invite.whatsAppMessage)))); }}>
+              {t(K.invite.shareOnWhatsApp)}
+            </Button>
+          </View>
 <Text>{t(K.treeTabs.invitationLinksRequireDiscoveryToBe)}</Text>
 </View>
           {isOwner ? <View style={[getTreeSettingsFamilyMemberCardStyle(theme), { gap: 12 }]}>

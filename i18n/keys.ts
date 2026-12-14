@@ -1391,6 +1391,10 @@ export const I18N_KEYS = {
     usernameEmailTreeIdOrInvitation: 'ui.usernameEmailTreeIdOrInvitation',
     findAvailableTrees: 'ui.findAvailableTrees',
   },
+  invite: {
+    shareOnWhatsApp: 'invite.shareOnWhatsApp',
+    whatsAppMessage: 'invite.whatsAppMessage',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -2727,6 +2731,8 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.ui.retryConnection]: "Retry connection",
   [I18N_KEYS.ui.usernameEmailTreeIdOrInvitation]: "Username, email, tree ID or invitation link",
   [I18N_KEYS.ui.findAvailableTrees]: "Find available trees",
+  [I18N_KEYS.invite.shareOnWhatsApp]: "Share on WhatsApp",
+  [I18N_KEYS.invite.whatsAppMessage]: "Join our family tree \"{treeName}\" on Lineage Tree: {link}",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;

@@ -11,3 +11,13 @@ export function parseTreeInvitationIdentifier(input: string) {
   if (!id || id.includes('/')) throw new Error('This invitation link is invalid.');
   return id;
 }
+
+/** The text sent with an invitation link, e.g. through WhatsApp or the share sheet. */
+export function buildTreeInvitationMessage(treeName: string, link: string, template = 'Join our family tree "{treeName}" on Lineage Tree: {link}') {
+  return template.replace('{treeName}', treeName.trim() || 'Lineage Tree').replace('{link}', link);
+}
+
+/** A wa.me link opens WhatsApp (app or web) with the message filled in, choosing the chat there. */
+export function buildWhatsAppShareUrl(message: string) {
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
