@@ -12,8 +12,9 @@
     "web": "expo start --web",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "npm run test:core && npm run test:auth",
+    "test": "npm run test:core && npm run test:auth && npm run test:scripts",
     "test:auth": "node --test tests/account-linking-store.test.cjs tests/mobile-auth-provider.test.cjs",
+    "test:scripts": "node --test tests/synthetic-family.test.cjs",
     "test:core": "tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "test:relationships": "tsc -p tsconfig.test.json && node --test .test-dist/tests/relationship-engine.test.js",
     "migrate:profile-components": "node scripts/migrate-profile-component-duplicates.mjs",
@@ -33,6 +34,9 @@
     "test:integration": "npm run build:functions && firebase emulators:exec --project demo-lineagetree --config firebase.test.json --only firestore,auth,storage \"node --test tests/integration/*.test.cjs\"",
     "test:e2e": "npm run build:functions && firebase emulators:exec --project demo-lineagetree --config firebase.test.json --only firestore,auth,functions \"npx playwright test\"",
     "test:functions": "npm --prefix functions test",
+    "emulators": "npm run build:functions && firebase emulators:start --project demo-lineagetree --config firebase.test.json --only firestore,auth,storage,functions",
+    "seed:emulator": "node scripts/seed-emulator.cjs",
+    "web:emulators": "node scripts/start-e2e-web.cjs",
     "migrate:family-data": "node scripts/migrate-family-data.cjs"
   },
   "dependencies": {
@@ -48,6 +52,7 @@
     "@react-navigation/native": "^7.3.3",
     "@react-navigation/native-stack": "^7.17.5",
     "expo": "~54.0.37",
+    "expo-asset": "~12.0.14",
     "expo-audio": "~1.1.1",
     "expo-build-properties": "~1.0.10",
     "expo-dev-client": "~6.0.21",
