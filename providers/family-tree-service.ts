@@ -266,6 +266,14 @@ export function subscribeToApprovalRequests(treeId: string, onChange: (records: 
   return subscribeToActivity('ApprovalRequests', query(collection(db, APPROVAL_REQUESTS_COLLECTION), where('treeId', '==', treeId)), mapApprovalRequest, onChange, onError, 80, where('status', '==', 'pending'));
 }
 
+export type GedcomImportResult = { status: 'applied'; peopleAdded: number; relationshipsAdded: number; warnings: string[] };
+
+/** Imports a GEDCOM file on the server (importGedcomServer), which checks editor rights and the approval policy. */
+export async function importGedcomFile(treeId: string, gedcom: string): Promise<GedcomImportResult> {
+  const operationId = `gedcom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return (await httpsCallable<object, GedcomImportResult>(functionsApi, 'importGedcomServer')({ treeId, gedcom, operationId })).data;
+}
+
 /** Approval requests that target one person (their edits). Relationship changes come from the tree's request feed. */
 export async function loadPersonApprovalHistory(treeId: string, personId: string): Promise<ApprovalRequest[]> {
   const snapshot = await getDocs(query(

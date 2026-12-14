@@ -2,6 +2,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { searchTreeDirectory, lookupAccount } from './services/tree-directory-function';
 import { consumeLimit } from './services/request-limits';
 import { ApprovalSubmissionFunction } from './services/approval-submission-function';
+import { GedcomImportFunction } from './services/gedcom-import-function';
 import { readTreeGraph } from './services/tree-graph-function';
 import { createTreeRecord, createSurnameTree } from './services/tree-creation-function';
 import { manageCollaborator } from './services/collaborator-function';
@@ -71,6 +72,13 @@ export const unlinkProfilesServer = callable({ region: 'us-central1' }, async re
 export const submitFamilyChangeServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to submit a change.');
   const result = await new ApprovalSubmissionFunction(db).submit(request.auth.uid, request.data);
+  await recordMeaningfulUse(request.auth.uid);
+  return result;
+});
+
+export const importGedcomServer = callable({ region: 'us-central1', timeoutSeconds: 300, memory: '512MiB' }, async request => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to import a family tree.');
+  const result = await new GedcomImportFunction(db).import(request.auth.uid, request.data);
   await recordMeaningfulUse(request.auth.uid);
   return result;
 });

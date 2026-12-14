@@ -38,7 +38,7 @@ export interface PersonTreeMembership {
   role: 'member' | 'subject' | 'branch-member' | 'canonical';
   joinedAt: string;
   addedByUserId?: string;
-  source?: 'manual' | 'merge' | 'invite';
+  source?: 'manual' | 'merge' | 'invite' | 'import';
 }
 
 export interface PersonRecord {
