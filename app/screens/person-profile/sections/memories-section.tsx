@@ -232,7 +232,7 @@ export function PersonMemoriesSection({
                     nested
                     style={[styles.photoCard, preferredPhoto?.id === photo.id && styles.photoCardPreferred]}
                   >
-                    <Pressable onPress={() => onOpenViewer(index)}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t(K.a11y.openPhoto, { count: index + 1 })} onPress={() => onOpenViewer(index)}>
                       <CachedImage uri={photo.url} style={styles.photo} priority="low" recyclingKey={photo.id} />
                     </Pressable>
                     {draft.description || draft.linkedLifeEventId ? (

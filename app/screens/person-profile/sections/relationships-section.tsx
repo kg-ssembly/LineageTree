@@ -117,7 +117,7 @@ export function PersonRelationshipsSection({
                   </View>
                   {canEdit ? (
                     <View style={styles.rowActions}>
-                      <IconButton icon="pencil" onPress={() => onEditRelationship(entry.relationship)} disabled={mutating} />
+                      <IconButton icon="pencil" accessibilityLabel={t(K.relationship.editRelationship)} onPress={() => onEditRelationship(entry.relationship)} disabled={mutating} />
                     </View>
                   ) : null}
                 </View>
@@ -128,9 +128,9 @@ export function PersonRelationshipsSection({
 
           {totalRelationshipPages > 1 ? (
             <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 12 }}>
-              <IconButton icon="chevron-left" onPress={() => setRelationshipPage((p) => Math.max(1, p - 1))} disabled={relationshipPage === 1} />
+              <IconButton icon="chevron-left" accessibilityLabel={t(K.tree.familyMembers.previousPage)} onPress={() => setRelationshipPage((p) => Math.max(1, p - 1))} disabled={relationshipPage === 1} />
               <Text variant="bodyMedium">{relationshipPage} / {totalRelationshipPages}</Text>
-              <IconButton icon="chevron-right" onPress={() => setRelationshipPage((p) => Math.min(totalRelationshipPages, p + 1))} disabled={relationshipPage === totalRelationshipPages} />
+              <IconButton icon="chevron-right" accessibilityLabel={t(K.tree.familyMembers.nextPage)} onPress={() => setRelationshipPage((p) => Math.min(totalRelationshipPages, p + 1))} disabled={relationshipPage === totalRelationshipPages} />
             </View>
           ) : null}
         </>

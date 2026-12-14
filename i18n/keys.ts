@@ -1137,6 +1137,14 @@ export const I18N_KEYS = {
     stepsDoneCount: 'dashboard.stepsDoneCount',
     alsoToDo: 'dashboard.alsoToDo',
   },
+  a11y: {
+    openPhoto: 'a11y.openPhoto',
+    expandSection: 'a11y.expandSection',
+    collapseSection: 'a11y.collapseSection',
+    focusActiveFamily: 'a11y.focusActiveFamily',
+    showMaidenMembers: 'a11y.showMaidenMembers',
+    closePhotoViewer: 'a11y.closePhotoViewer',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -2233,6 +2241,12 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.tree.searchPlaceholder]: "Name, maiden name, nickname or birth year",
   [I18N_KEYS.tree.nee]: "née",
   [I18N_KEYS.tree.printTree]: "Print or save as PDF",
+  [I18N_KEYS.a11y.openPhoto]: "Open photo {count}",
+  [I18N_KEYS.a11y.expandSection]: "Show {section}",
+  [I18N_KEYS.a11y.collapseSection]: "Hide {section}",
+  [I18N_KEYS.a11y.focusActiveFamily]: "Centre the tree on the active family",
+  [I18N_KEYS.a11y.showMaidenMembers]: "Show members who joined by marriage",
+  [I18N_KEYS.a11y.closePhotoViewer]: "Close photo viewer",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;

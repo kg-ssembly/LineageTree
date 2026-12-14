@@ -187,6 +187,8 @@ export function FamilyHighlightsPanel({
                 <IconButton
                   icon={recentExpanded ? 'chevron-up' : 'chevron-down'}
                   size={20}
+                  accessibilityLabel={t(recentExpanded ? K.a11y.collapseSection : K.a11y.expandSection, { section: t(K.home.recentAdditions) })}
+                  accessibilityState={{ expanded: recentExpanded }}
                   onPress={() => togglePanel('recent')}
                 />
               </View>
@@ -245,6 +247,8 @@ export function FamilyHighlightsPanel({
                 <IconButton
                   icon={anniversaryExpanded ? 'chevron-up' : 'chevron-down'}
                   size={20}
+                  accessibilityLabel={t(anniversaryExpanded ? K.a11y.collapseSection : K.a11y.expandSection, { section: t(K.home.comingUp) })}
+                  accessibilityState={{ expanded: anniversaryExpanded }}
                   onPress={() => togglePanel('anniversary')}
                 />
               </View>
@@ -303,6 +307,8 @@ export function FamilyHighlightsPanel({
                 <IconButton
                   icon={growthExpanded ? 'chevron-up' : 'chevron-down'}
                   size={20}
+                  accessibilityLabel={t(growthExpanded ? K.a11y.collapseSection : K.a11y.expandSection, { section: t(K.home.branchGrowth) })}
+                  accessibilityState={{ expanded: growthExpanded }}
                   onPress={() => togglePanel('growth')}
                 />
               </View>

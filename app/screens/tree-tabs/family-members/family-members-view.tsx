@@ -292,7 +292,7 @@ export function FamilyMembersView({
             </Text>
           </View>
           <View style={styles.memberListTrailing}>
-            <IconButton icon="chevron-right" disabled />
+            <IconButton icon="chevron-right" disabled accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
           </View>
         </Pressable>
       </Reveal>

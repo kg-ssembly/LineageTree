@@ -788,7 +788,7 @@ export function NotificationsView({
           <Dialog.Title style={[dialogChrome.dialogTitle, dialogChrome.dialogTitleWithClose]}>
             {selectedNotification?.title ?? t(K.notifications.notification)}
           </Dialog.Title>
-          <IconButton icon="close" onPress={() => setSelectedNotification(null)} style={dialogChrome.closeButton} />
+          <IconButton icon="close" accessibilityLabel={t(K.common.close)} onPress={() => setSelectedNotification(null)} style={dialogChrome.closeButton} />
           <Dialog.Content style={dialogChrome.content}>
             {selectedNotification ? (
               <>

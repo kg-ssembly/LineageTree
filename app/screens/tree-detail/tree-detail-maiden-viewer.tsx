@@ -94,6 +94,7 @@ export function TreeDetailMaidenViewer({
           <IconButton
             mode="contained"
             icon="family-tree"
+            accessibilityLabel={t(K.a11y.focusActiveFamily)}
             onPress={() => {
               if (canvasActiveFamilyRef.current) {
                 canvasFamilySwitchRef.current?.(canvasActiveFamilyRef.current);
@@ -103,6 +104,7 @@ export function TreeDetailMaidenViewer({
           <IconButton
             mode={maidenMembersVisible ? 'contained' : 'outlined'}
             icon="account-group-outline"
+            accessibilityLabel={t(K.a11y.showMaidenMembers)}
             onPress={() => setMaidenMembersVisible(true)}
             selected={maidenMembersVisible}
           />
@@ -177,7 +179,7 @@ export function TreeDetailMaidenViewer({
                                 {getPersonLifeSpanLabel(person)}
                               </Text>
                             </View>
-                            <IconButton icon="chevron-right" size={18} />
+                            <IconButton icon="chevron-right" size={18} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
                           </SectionCard>
                         </Pressable>
                       );
@@ -337,7 +339,7 @@ export function TreeDetailMaidenViewer({
                       removeClippedSubviews
                       renderItem={({ item: photo, index }) => {
                         const card = (
-                          <Pressable onPress={() => setViewerPhotoIndex(index)}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={t(K.a11y.openPhoto, { count: index + 1 })} onPress={() => setViewerPhotoIndex(index)}>
                             <SectionCard nested style={{ borderRadius: 22, overflow: 'hidden', padding: 0 }}>
                               <CachedImage uri={photo.url} style={{ width: 180, height: 180 }} priority="low" recyclingKey={photo.id} />
                             </SectionCard>
@@ -369,7 +371,7 @@ export function TreeDetailMaidenViewer({
 
       <Modal visible={viewerPhotoIndex !== null && Boolean(viewerPerson)} transparent animationType="fade" onRequestClose={() => setViewerPhotoIndex(null)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-          <IconButton icon="close" size={24} iconColor="#fff" style={{ position: 'absolute', top: 24, right: 24, zIndex: 2 }} onPress={() => setViewerPhotoIndex(null)} />
+          <IconButton icon="close" accessibilityLabel={t(K.a11y.closePhotoViewer)} size={24} iconColor="#fff" style={{ position: 'absolute', top: 24, right: 24, zIndex: 2 }} onPress={() => setViewerPhotoIndex(null)} />
           {viewerPerson && viewerPhotoIndex !== null ? (
             <CachedImage
               uri={(viewerPerson.photos[viewerPhotoIndex] as PersonPhoto | undefined)?.url ?? ''}
