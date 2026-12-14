@@ -1,0 +1,60 @@
+name: EAS preview build
+# Queues an internal Android preview build (eas.json "preview" profile) for each pull request.
+# Runs only when the repository has an EXPO_TOKEN secret; without it the job skips itself.
+# The build reads its Firebase settings from EAS environment variables (preview environment).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+concurrency:
+  group: eas-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    # Secrets are not shared with pull requests from forks.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Check for EXPO_TOKEN
+        id: gate
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; else echo "No EXPO_TOKEN secret: skipping the preview build."; fi
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - if: steps.gate.outputs.enabled == 'true'
+        run: npm ci
+      - name: Queue Android preview build
+        if: steps.gate.outputs.enabled == 'true'
+        id: build
+        # The title goes through an environment variable so it is never run as shell code.
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          npx eas-cli build --profile preview --platform android --non-interactive --no-wait --json \
+            --message "PR #$PR_NUMBER: $PR_TITLE" > build.json
+          echo "url=$(node -e "const b=require('./build.json');const x=Array.isArray(b)?b[0]:b;console.log('https://expo.dev/accounts/'+x.project.ownerAccount.name+'/projects/'+x.project.slug+'/builds/'+x.id)")" >> "$GITHUB_OUTPUT"
+      - name: Link the build on the pull request
+        if: steps.gate.outputs.enabled == 'true' && steps.build.outputs.url != ''
+        uses: actions/github-script@v8
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number,
+              body: `Android preview build queued: ${{ steps.build.outputs.url }}\nInstall it from that page once it finishes.`,
+            });
