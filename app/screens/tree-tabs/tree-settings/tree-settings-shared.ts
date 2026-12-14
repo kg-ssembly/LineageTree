@@ -7,6 +7,7 @@ import { formatPersonGender, formatPersonName } from '../../../../components/per
 import { translate } from '../../../../i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
 import type { SharedTabProps } from '../shared';
+import { noShadow } from '../../../../constants/shadow';
 
 export type TreeManagementTabKey = 'overview' | 'collaborators' | 'approvals' | 'merges' | 'trees' | 'history';
 export type TreeHelperDialogKey =
@@ -83,11 +84,7 @@ export function getTreeSettingsFamilyMemberCardStyle(
     paddingVertical: 14,
     paddingHorizontal: 14,
     marginBottom: 0,
-    shadowColor: 'transparent',
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
+    ...noShadow,
   } as const;
 }
 

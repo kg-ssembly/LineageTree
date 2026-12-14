@@ -27,6 +27,7 @@ import { MainTabNavigator } from './main-tab-navigator';
 import { QuickSearch } from './quick-search-dialog';
 import { CelebrationToast } from '../../../components/celebration-toast';
 import { HomeSkeleton } from '../../../components/skeleton';
+import { noShadow } from '../../../constants/shadow';
 
 const styles = StyleSheet.create({
   container: {
@@ -40,8 +41,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 0,
     borderTopWidth: 1,
-    elevation: 0,
-    shadowOpacity: 0,
+    ...noShadow,
   },
   tabItem: {
     minHeight: 52,

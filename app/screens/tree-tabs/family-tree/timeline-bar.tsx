@@ -8,6 +8,7 @@ import {
   eventMarkers, eventsInYear, fractionForYear, yearAtFraction,
   type TimelineEvent, type TimelineEventKind,
 } from '../../../../components/family-timeline';
+import { shadow } from '../../../../constants/shadow';
 
 type Props = {
   year: number;
@@ -129,13 +130,12 @@ export function TimelineBar({ year, range, events, aliveCount, nameFor, onChange
         style={{ height: TRACK_HEIGHT, justifyContent: 'center', ...(Platform.OS === 'web' ? ({ cursor: 'pointer', touchAction: 'none' } as any) : null) }}
         {...responder.panHandlers}
       >
-        <View pointerEvents="none" style={{ height: 4, borderRadius: 2, backgroundColor: theme.colors.surfaceVariant }} />
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, height: 4, borderRadius: 2, width: thumbLeft, backgroundColor: theme.colors.primary }} />
+        <View style={[{ height: 4, borderRadius: 2, backgroundColor: theme.colors.surfaceVariant }, { pointerEvents: 'none' as const }]} />
+        <View style={[{ position: 'absolute', left: 0, height: 4, borderRadius: 2, width: thumbLeft, backgroundColor: theme.colors.primary }, { pointerEvents: 'none' as const }]} />
         {trackWidth > 0 ? markers.map((marker) => (
           <View
             key={`${marker.fraction}-${marker.kind}`}
-            pointerEvents="none"
-            style={{
+            style={[{
               position: 'absolute',
               left: marker.fraction * trackWidth - 1.5,
               top: marker.kind === 'birth' ? 4 : marker.kind === 'death' ? 24 : marker.kind === 'marriage' ? 8 : 20,
@@ -143,16 +143,15 @@ export function TimelineBar({ year, range, events, aliveCount, nameFor, onChange
               height: Math.min(8, 3 + marker.count),
               borderRadius: 1.5,
               backgroundColor: kindColors[marker.kind],
-            }}
+            }, { pointerEvents: 'none' as const }]}
           />
         )) : null}
         <View
-          pointerEvents="none"
-          style={{
+          style={[{
             position: 'absolute', left: thumbLeft - 9, width: 18, height: 18, borderRadius: 9,
             backgroundColor: theme.colors.primary, borderWidth: 3, borderColor: theme.colors.surface,
-            shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2,
-          }}
+            ...shadow({ color: '#000', opacity: 0.2, radius: 3, y: 1, elevation: 2 }),
+          }, { pointerEvents: 'none' as const }]}
         />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

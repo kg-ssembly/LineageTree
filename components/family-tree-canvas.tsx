@@ -79,6 +79,7 @@ import { useI18n } from '../hooks/use-i18n';
 import { AdaptiveDialog } from './ui/adaptive-dialog';
 import { Checkbox } from 'react-native-paper';
 import { PersonPortrait } from './ui/person-portrait';
+import { shadow } from '../constants/shadow';
 
 const styles = GlobalStyles.familyTreeCanvas;
 // Cards fit about two lines of ~12 characters; longer names get the hover tooltip.
@@ -508,8 +509,7 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
               paddingBottom: compactCards && moreCount > 0 ? 54 : compactCards ? 10 : 14,
               opacity: isFaded ? 0.14 : isDimmed ? 0.45 : pressed ? 0.85 : pendingState === 'pending-remove' ? 0.55 : isGhost ? 0.8 : 1,
               transform: [{ translateY: isInspected ? -3 : 0 }, { scale: pressed ? 0.98 : 1 }],
-              shadowOpacity: isInspected ? 0.16 : 0.05,
-              elevation: isInspected ? 5 : 2,
+              ...shadow({ color: '#1F2C1B', opacity: isInspected ? 0.16 : 0.05, radius: 12, y: 4, elevation: isInspected ? 5 : 2 }),
               ...(Platform.OS === 'web' ? ({ cursor: 'pointer', transition: 'opacity 240ms ease' } as any) : null),
             },
           ]}
@@ -551,12 +551,12 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
         </View>
       </Pressable>
       {isInspected && formatPersonNodeTitle(person, showMaidenFamilyInNodeTitle).length > LONG_NAME_TOOLTIP_THRESHOLD ? (
-        <View pointerEvents="none" style={[styles.nameTooltip, { backgroundColor: primaryColor, bottom: C.NODE_HEIGHT + 6, minWidth: C.NODE_WIDTH }]}>
+        <View style={[styles.nameTooltip, { backgroundColor: primaryColor, bottom: C.NODE_HEIGHT + 6, minWidth: C.NODE_WIDTH }, { pointerEvents: 'none' as const }]}>
           <Text variant="labelMedium" style={{ color: onPrimaryColor }}>{formatPersonNodeTitle(person, showMaidenFamilyInNodeTitle)}</Text>
         </View>
       ) : null}
       {familyRole && familyRole !== 'sibling' && !isDimmed ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: -11, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: primaryColor }}>
+        <View style={[{ position: 'absolute', left: 8, bottom: -11, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: primaryColor }, { pointerEvents: 'none' as const }]}>
           <Text variant="labelSmall" style={{ color: onPrimaryColor, fontWeight: '700' }}>{translate(ROLE_LABEL_KEYS[familyRole])}</Text>
         </View>
       ) : null}
@@ -1161,8 +1161,10 @@ function FamilyTreeCanvas({
     const dx = Number(ne?.deltaX ?? 0);
     const dy = Number(ne?.deltaY ?? 0);
     if (ne?.ctrlKey || ne?.metaKey) {
-      const focalX = ne?.offsetX ?? (activeViewportSize.width / 2);
-      const focalY = ne?.offsetY ?? (activeViewportSize.height / 2);
+      // Measure from the viewport itself: offsetX is relative to whichever card is under the pointer.
+      const rect = e?.currentTarget?.getBoundingClientRect?.();
+      const focalX = rect && typeof ne?.clientX === 'number' ? ne.clientX - rect.left : ne?.offsetX ?? (activeViewportSize.width / 2);
+      const focalY = rect && typeof ne?.clientY === 'number' ? ne.clientY - rect.top : ne?.offsetY ?? (activeViewportSize.height / 2);
       zoomAt(focalX, focalY, scaleRef.current * (dy < 0 ? 1.12 : 1 / 1.12));
       return;
     }
@@ -1174,6 +1176,29 @@ function FamilyTreeCanvas({
       scaleRef.current,
     );
   }, [activeViewportSize.width, activeViewportSize.height, clampPanToViewport, scheduleViewportState, stopCamera, zoomAt]);
+
+  // React registers wheel listeners as passive, so preventDefault there is ignored and the
+  // page (or the browser zoom, with Ctrl) moves too. Listen on the DOM node directly instead.
+  const handleWheelRef = useRef(handleWheel);
+  handleWheelRef.current = handleWheel;
+  const wheelNodesRef = useRef(new Map<'inline' | 'fullscreen', { node: HTMLElement; listener: (event: WheelEvent) => void }>());
+  const wheelRefFor = useCallback((mode: 'inline' | 'fullscreen') => (node: unknown) => {
+    if (Platform.OS !== 'web') return;
+    const previous = wheelNodesRef.current.get(mode);
+    if (previous && previous.node === node) return;
+    if (previous) { previous.node.removeEventListener('wheel', previous.listener); wheelNodesRef.current.delete(mode); }
+    const element = node as HTMLElement | null;
+    if (!element || typeof element.addEventListener !== 'function') return;
+    const listener = (event: WheelEvent) => handleWheelRef.current(event);
+    element.addEventListener('wheel', listener, { passive: false });
+    wheelNodesRef.current.set(mode, { node: element, listener });
+  }, []);
+  const inlineWheelRef = useMemo(() => wheelRefFor('inline'), [wheelRefFor]);
+  const fullscreenWheelRef = useMemo(() => wheelRefFor('fullscreen'), [wheelRefFor]);
+  useEffect(() => () => {
+    wheelNodesRef.current.forEach(({ node, listener }) => node.removeEventListener('wheel', listener));
+    wheelNodesRef.current.clear();
+  }, []);
 
   // ---- Pan + pinch via PanResponder (mobile + web touch) ----
   const gestureMovedRef = useRef(false);
@@ -1475,7 +1500,7 @@ function FamilyTreeCanvas({
   };
 
   const renderFloatingControls = (mode: 'inline' | 'fullscreen') => (
-      <View pointerEvents="box-none" style={styles.viewportOverlay}>
+      <View style={[styles.viewportOverlay, { pointerEvents: 'box-none' as const }]}>
         <View style={[styles.floatingHintCard, { backgroundColor: theme.colors.surface, width: searchExpanded ? 360 : 'auto', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 28 }]}>
           {searchExpanded ? <AppSearchbar
             autoFocus
@@ -1518,7 +1543,7 @@ function FamilyTreeCanvas({
             </ScrollView>
           ) : null}
         </View>
-        <View pointerEvents="box-none" style={{ gap: 8 }}>
+        <View style={[{ gap: 8 }, { pointerEvents: 'box-none' as const }]}>
         {bottomOverlay}
         <View style={[styles.floatingControlsCard, { backgroundColor: theme.colors.surface, borderWidth: 0, borderRadius: 28 }]}>
           <Chip compact icon="magnify">{Math.round(scale * 100)}%</Chip>
@@ -1554,7 +1579,7 @@ function FamilyTreeCanvas({
       const top = (y + pan.y) * scale + (C.NODE_HEIGHT * scale) / 2 - 11;
       if (top < 56 || top > viewportHeight - 80) return null;
       return (
-        <View key={`generation-${y}`} pointerEvents="none" style={[styles.generationLabel, { top }]}>
+        <View key={`generation-${y}`} style={[styles.generationLabel, { top }, { pointerEvents: 'none' as const }]}>
           <Text variant="labelSmall" numberOfLines={1} style={[styles.generationLabelText, { color: theme.colors.onSurfaceVariant, backgroundColor: theme.colors.surfaceVariant }]}>
             {t(K.tree.generationLabel).replace('{count}', String(generation))}
           </Text>
@@ -1594,7 +1619,7 @@ function FamilyTreeCanvas({
         }}
         style={[styles.minimap, { width: mapWidth + 12, height: mapHeight + 12, backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}
       >
-        <Svg width={mapWidth} height={mapHeight} pointerEvents="none">
+        <Svg width={mapWidth} height={mapHeight} style={{ pointerEvents: 'none' }}>
           {positionedPeople.map(({ person, x, y }) => (
             <Rect
               key={person.id}
@@ -1631,7 +1656,7 @@ function FamilyTreeCanvas({
     if (!position || !person || vw <= 0) return null;
     const docked = vw < 640;
     if (docked) {
-      return <View pointerEvents="box-none" style={[styles.selectionCardDocked]}>{renderSelectionCard(person, { docked })}</View>;
+      return <View style={[styles.selectionCardDocked, { pointerEvents: 'box-none' as const }]}>{renderSelectionCard(person, { docked })}</View>;
     }
     const left = (position.x + pan.x) * scale;
     const top = (position.y + pan.y) * scale;
@@ -1640,7 +1665,7 @@ function FamilyTreeCanvas({
     const cardLeft = roomRight >= SELECTION_CARD_WIDTH ? right + 24 + (onAddRelative ? 112 * scale : 0) : left - SELECTION_CARD_WIDTH - 24;
     if (cardLeft + SELECTION_CARD_WIDTH < 0 || cardLeft > vw || top > vh || top + C.NODE_HEIGHT * scale < 0) return null;
     return (
-      <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 5, width: SELECTION_CARD_WIDTH, left: Math.max(8, Math.min(vw - SELECTION_CARD_WIDTH - 8, cardLeft)), top: Math.max(64, Math.min(vh - 300, top)) }}>
+      <View style={[{ position: 'absolute', zIndex: 5, width: SELECTION_CARD_WIDTH, left: Math.max(8, Math.min(vw - SELECTION_CARD_WIDTH - 8, cardLeft)), top: Math.max(64, Math.min(vh - 300, top)) }, { pointerEvents: 'box-none' as const }]}>
         {renderSelectionCard(person, { docked })}
       </View>
     );
@@ -1668,7 +1693,6 @@ function FamilyTreeCanvas({
   const renderViewport = (mode: 'inline' | 'fullscreen', viewportStyle?: object) => (
       <View
           {...panResponder.panHandlers}
-          {...(Platform.OS === 'web' ? ({ onWheel: handleWheel } as any) : {})}
           style={[
             styles.viewport,
             { borderColor: 'transparent', borderWidth: 0, backgroundColor: 'transparent', overflow: 'hidden' },
@@ -1680,7 +1704,7 @@ function FamilyTreeCanvas({
             viewportStyle,
           ]}
           onLayout={mode === 'fullscreen' ? onLayoutFullscreen : onLayoutInline}
-          ref={(element: View | null) => { viewportElementRefs.current[mode] = element; }}
+          ref={(element: View | null) => { viewportElementRefs.current[mode] = element; (mode === 'inline' ? inlineWheelRef : fullscreenWheelRef)(element); }}
       >
         {/* The transformed canvas — nodes are Pressables so tap hit-testing
           uses the platform's transform-aware hit pipeline. */}
@@ -1692,17 +1716,14 @@ function FamilyTreeCanvas({
                 height: contentHeight,
                 backgroundColor: 'transparent',
               },
-              transformStyle,
-            ]}
-            pointerEvents="box-none"
+              transformStyle, { pointerEvents: 'box-none' as const }]}
             renderToHardwareTextureAndroid={!isLargeTreeMode}
             shouldRasterizeIOS={!isLargeTreeMode}
         >
           <Svg
               width={contentWidth}
               height={contentHeight}
-              style={[StyleSheet.absoluteFill, { zIndex: 0 }]}
-              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { zIndex: 0, pointerEvents: 'none' }]}
           >
             {[...visibleConnectors].sort((a, b) => {
               const active = (c: typeof a) => drawnPathIds ? connectorOnPath(c.personIds, drawnPathIds) : !!activeInspectionId && !!c.personIds?.includes(activeInspectionId);
@@ -1793,11 +1814,11 @@ function FamilyTreeCanvas({
             const to = positionsByPersonId.get(step.toId);
             if (!from || !to) return null;
             return (
-              <View key={`path-step-${index}`} pointerEvents="none" style={[styles.pathStepLabel, {
+              <View key={`path-step-${index}`} style={[styles.pathStepLabel, {
                 left: (from.x + to.x) / 2 + C.NODE_WIDTH / 2 - 60,
                 top: (from.y + to.y) / 2 + C.NODE_HEIGHT / 2 - 14,
                 backgroundColor: theme.colors.primary,
-              }]}>
+              }, { pointerEvents: 'none' as const }]}>
                 <Text variant="labelMedium" numberOfLines={1} style={{ color: theme.colors.onPrimary, fontWeight: '700' }}>
                   {`${index + 1}. ${t(PATH_STEP_KEYS[step.kind])}`}
                 </Text>

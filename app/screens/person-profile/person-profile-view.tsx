@@ -871,7 +871,7 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <ScreenBackground />
-      <View pointerEvents="box-none" style={styles.stickyActionBarHost}>
+      <View style={[styles.stickyActionBarHost, { pointerEvents: 'box-none' as const }]}>
         <Button
           mode="outlined"
           icon="arrow-left"

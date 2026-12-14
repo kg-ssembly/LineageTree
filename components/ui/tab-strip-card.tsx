@@ -2,6 +2,7 @@ import React from 'react';
 import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { Surface, useTheme } from 'react-native-paper';
+import { noShadow, shadow } from '../../constants/shadow';
 
 type TabStripCardProps = {
   children: ReactNode;
@@ -35,18 +36,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 16,
     overflow: 'hidden',
-    shadowColor: '#1F2C1B',
     borderWidth: StyleSheet.hairlineWidth,
-    shadowOpacity: 0.02,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 0,
+    ...shadow({ color: '#1F2C1B', opacity: 0.02, radius: 12, y: 4, elevation: 0 }),
   },
   nestedCard: {
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
+    ...noShadow,
     borderWidth: StyleSheet.hairlineWidth,
   },
 });

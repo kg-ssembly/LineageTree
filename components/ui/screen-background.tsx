@@ -449,7 +449,7 @@ export function ScreenBackground({ variant = 'soft-circles' }: ScreenBackgroundP
   const shapes = variants[variant];
 
   return (
-    <View pointerEvents="none" style={[styles.backdrop, { backgroundColor: theme.colors.background }]}>
+    <View style={[styles.backdrop, { backgroundColor: theme.colors.background }, { pointerEvents: 'none' as const }]}>
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFillObject}>
         <Defs>
           {shapes.map((shape) => (

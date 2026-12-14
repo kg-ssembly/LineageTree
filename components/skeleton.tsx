@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Platform, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { skeletonWidths } from './skeleton-layout';
@@ -16,8 +16,8 @@ export function SkeletonGroup({ label, children, style }: { label: string; child
   useEffect(() => {
     if (reducedMotion) { pulse.setValue(0.7); return; }
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 750, useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0.55, duration: 750, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 1, duration: 750, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(pulse, { toValue: 0.55, duration: 750, useNativeDriver: Platform.OS !== 'web' }),
     ]));
     loop.start();
     return () => loop.stop();

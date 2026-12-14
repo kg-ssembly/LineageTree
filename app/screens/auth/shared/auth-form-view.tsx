@@ -13,6 +13,7 @@ import {
 } from 'react-native-paper';
 import { Reveal, ScreenBackground, SectionCard, SharedLoader } from '../../../../components';
 import { BUTTON_CHROME, BUTTON_CONTENT_CHROME } from '../../../../constants/styles';
+import { shadow } from '../../../../constants/shadow';
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -34,11 +35,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
-    shadowColor: '#35432B',
-    shadowOpacity: 0.12,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
+    ...shadow({ color: '#35432B', opacity: 0.12, radius: 14, y: 6, elevation: 3 }),
   },
   logo: { width: 78, height: 78 },
   heroTitle: {
@@ -52,11 +49,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 28,
     padding: 24,
-    shadowColor: '#35432B',
-    shadowOpacity: 0.04,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 1,
+    ...shadow({ color: '#35432B', opacity: 0.04, radius: 18, y: 5, elevation: 1 }),
   },
   title: { marginBottom: 4, fontWeight: '700' },
   subtitle: { marginBottom: 20 },

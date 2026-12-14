@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import CachedImage from '../cached-image';
 import { getDisplayPersonPhoto, type PersonRecord } from '../dto/person';
+import { shadow } from '../../constants/shadow';
 
 /** One portrait treatment for tree cards and person previews. */
 export function PersonPortrait({ person, size = 84, highlighted = false, deferPhoto = false }: {
@@ -26,11 +27,7 @@ export function PersonPortrait({ person, size = 84, highlighted = false, deferPh
       padding: highlighted ? 4 : 3,
       backgroundColor: theme.colors.surface,
       flexShrink: 0,
-      shadowColor: theme.colors.primary,
-      shadowOpacity: highlighted ? 0.24 : 0.08,
-      shadowRadius: highlighted ? 12 : 6,
-      shadowOffset: { width: 0, height: 3 },
-      elevation: highlighted ? 5 : 2,
+      ...shadow({ color: theme.colors.primary, opacity: highlighted ? 0.24 : 0.08, radius: highlighted ? 12 : 6, y: 3, elevation: highlighted ? 5 : 2 }),
     }}>
       <View style={{ flex: 1, borderRadius: size / 2, overflow: 'hidden', backgroundColor: theme.colors.primaryContainer, alignItems: 'center', justifyContent: 'center' }}>
         <Text variant={size > 100 ? 'headlineLarge' : 'titleLarge'} style={{ color: theme.colors.onPrimaryContainer }} accessible={false}>{initials}</Text>

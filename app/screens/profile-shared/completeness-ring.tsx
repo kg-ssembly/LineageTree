@@ -61,7 +61,7 @@ export function CompletenessRing({ checks, progress, next, textColor, subtextCol
             ]}
           />
         ))}
-        <View style={styles.center} pointerEvents="none">
+        <View style={[styles.center, { pointerEvents: 'none' as const }]}>
           <Text variant="titleLarge" style={{ color: textColor, fontWeight: '700' }}>{percent}%</Text>
         </View>
       </View>

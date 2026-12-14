@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { noShadow } from '../../../constants/shadow';
 
 export function getFamilyMemberCardStyle(
   theme: { colors: { outlineVariant: string; surface: string } },
@@ -11,10 +12,6 @@ export function getFamilyMemberCardStyle(
     backgroundColor: backgroundColor ?? theme.colors.surface,
     paddingVertical: 14,
     paddingHorizontal: 14,
-    shadowColor: 'transparent',
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
+    ...noShadow,
   } as const;
 }

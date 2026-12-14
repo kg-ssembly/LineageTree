@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Surface, useTheme } from 'react-native-paper';
 import { GlobalStyles } from '../../constants/styles';
+import { noShadow } from '../../constants/shadow';
 
 type SectionCardProps = {
   children: ReactNode;
@@ -31,10 +32,7 @@ export function SectionCard({
   const nestedStyle = nested ? {
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: theme.colors.outlineVariant,
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 0,
+    ...noShadow,
   } : null;
 
   return (

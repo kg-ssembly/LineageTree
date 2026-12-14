@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { IconButton, Text, useTheme } from 'react-native-paper';
@@ -9,6 +9,7 @@ import { useI18n } from '../hooks/use-i18n';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { I18N_KEYS as K } from '../i18n/keys';
 import { useTreeStore } from '../stores/tree-store';
+import { shadow } from '../constants/shadow';
 
 const STORAGE_KEY = 'lineagetree-celebrations';
 const SHOW_MS = 5200;
@@ -99,8 +100,8 @@ export function CelebrationToast() {
     else {
       enter.setValue(0); sparkle.setValue(0);
       Animated.parallel([
-        Animated.spring(enter, { toValue: 1, useNativeDriver: true, friction: 7, tension: 70 }),
-        Animated.timing(sparkle, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.spring(enter, { toValue: 1, useNativeDriver: Platform.OS !== 'web', friction: 7, tension: 70 }),
+        Animated.timing(sparkle, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
       ]).start();
     }
     const timer = setTimeout(() => setQueue((list) => list.slice(1)), SHOW_MS);
@@ -110,7 +111,7 @@ export function CelebrationToast() {
   if (!current) return null;
   const message = t(MESSAGE[current], { tree: tree?.name ?? '' });
   return (
-    <View pointerEvents="box-none" style={styles.layer}>
+    <View style={[styles.layer, { pointerEvents: 'box-none' as const }]}>
       <Animated.View
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
@@ -125,7 +126,6 @@ export function CelebrationToast() {
           return (
             <Animated.View
               key={color}
-              pointerEvents="none"
               style={[styles.spark, {
                 backgroundColor: color,
                 opacity: sparkle.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }),
@@ -133,7 +133,7 @@ export function CelebrationToast() {
                   { translateX: sparkle.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(angle) * 46] }) },
                   { translateY: sparkle.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(angle) * 34] }) },
                 ],
-              }]}
+              }, { pointerEvents: 'none' as const }]}
             />
           );
         }) : null}
@@ -152,7 +152,7 @@ export function CelebrationToast() {
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 12, left: 0, right: 0, alignItems: 'center', zIndex: 50 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 520, marginHorizontal: 12, paddingLeft: 14, paddingVertical: 10, borderRadius: 20, borderWidth: 1, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 520, marginHorizontal: 12, paddingLeft: 14, paddingVertical: 10, borderRadius: 20, borderWidth: 1, ...shadow({ color: '#000', opacity: 0.12, radius: 16, y: 6, elevation: 6 }) },
   icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   spark: { position: 'absolute', left: 30, top: '50%', width: 8, height: 8, borderRadius: 4 },

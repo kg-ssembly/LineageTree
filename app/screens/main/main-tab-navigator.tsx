@@ -11,6 +11,7 @@ import { useWebFocusRing } from '../../../components/ui';
 import { useBirthdayReminders } from '../../../hooks/use-birthday-reminders';
 import type { useMainScreenController } from './main-controller';
 import type { SharedTabProps } from '../tree-tabs/shared';
+import { shadow } from '../../../constants/shadow';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const WEB_DESKTOP_BREAKPOINT = 900;
@@ -67,7 +68,7 @@ function MobileMainTabBar({ state, navigation, controller }: BottomTabBarProps &
     setMoreVisible(false);
   };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, marginHorizontal: 12, marginTop: 8, marginBottom: Math.max(insets.bottom, 12), borderRadius: 32, backgroundColor: colors.surface, shadowColor: colors.onSurface, shadowOpacity: 0.10, shadowRadius: 12, shadowOffset: { width: 0, height: 3 }, elevation: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, marginHorizontal: 12, marginTop: 8, marginBottom: Math.max(insets.bottom, 12), borderRadius: 32, backgroundColor: colors.surface, ...shadow({ color: colors.onSurface, opacity: 0.1, radius: 12, y: 3, elevation: 4 }) }}>
       {(['home', 'members', 'tree', 'notifications'] as const).map(name => {
         const selected = activeName === name;
         const centre = name === 'tree';
@@ -132,7 +133,7 @@ function WebMainTabBar({
         compactDesktop && { flexDirection: 'column', alignItems: 'stretch' },
         {
           backgroundColor: controller.theme.colors.surface,
-          shadowColor: controller.theme.colors.onSurface,
+          ...shadow({ color: controller.theme.colors.onSurface, opacity: 0.1, radius: 12, y: 3, elevation: 4 }),
         },
       ]}
     >
@@ -241,10 +242,6 @@ const webTabBarStyles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 32,
-    shadowOpacity: 0.10,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
     gap: 14,
     flexDirection: 'row',
     alignItems: 'center',

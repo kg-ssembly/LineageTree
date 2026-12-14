@@ -1,5 +1,6 @@
 import {StyleSheet} from 'react-native';
 import type { AppTheme } from './theme';
+import { noShadow, shadow } from './shadow';
 
 // ── Shared chrome palette constants (mirrors theme.ts light palette) ─────────
 const F = {
@@ -24,13 +25,7 @@ const F = {
   photoBg:          '#EDF3E5',
 };
 
-const CARD_CHROME = {
-    shadowColor: '#35432B',
-    shadowOpacity: 0.05,
-    shadowRadius: 16,
-    shadowOffset: {width: 0, height: 4},
-    elevation: 1,
-} as const;
+const CARD_CHROME = shadow({ color: '#35432B', opacity: 0.05, radius: 16, y: 4, elevation: 1 });
 
 export const BUTTON_CHROME = {
     borderRadius: 999,
@@ -252,8 +247,7 @@ export class GlobalStyles {
             paddingTop: 8,
             paddingBottom: 0,
             borderTopWidth: 1,
-            elevation: 0,
-            shadowOpacity: 0,
+            ...noShadow,
         },
         tabLabel: {
             fontSize: 11,
@@ -316,8 +310,7 @@ export class GlobalStyles {
             paddingTop: 8,
             paddingBottom: 0,
             borderTopWidth: 1,
-            elevation: 0,
-            shadowOpacity: 0,
+            ...noShadow,
         },
         tabLabel: {
             fontSize: 11,
@@ -2025,11 +2018,7 @@ export class GlobalStyles {
             borderColor: F.nodeBorder,
             padding: 14,
             justifyContent: 'center',
-            shadowColor: '#1F2C1B',
-            shadowOpacity: 0.05,
-            shadowRadius: 12,
-            shadowOffset: {width: 0, height: 4},
-            elevation: 2,
+            ...shadow({ color: '#1F2C1B', opacity: 0.05, radius: 12, y: 4, elevation: 2 }),
         },
         nodeInnerRow: {
             flexDirection: 'row',
@@ -2109,11 +2098,7 @@ export class GlobalStyles {
             padding: 12,
             borderRadius: 16,
             borderWidth: 1,
-            elevation: 8,
-            shadowColor: '#000',
-            shadowOpacity: 0.18,
-            shadowRadius: 12,
-            shadowOffset: { width: 0, height: 4 },
+            ...shadow({ color: '#000', opacity: 0.18, radius: 12, y: 4, elevation: 8 }),
         },
         nameTooltip: {
             position: 'absolute',

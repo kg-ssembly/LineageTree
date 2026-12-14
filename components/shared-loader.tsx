@@ -45,7 +45,7 @@ export default function SharedLoader({
 
   return (
     <Portal>
-      <View style={styles.overlay} pointerEvents="auto">
+      <View style={[styles.overlay, { pointerEvents: 'auto' as const }]}>
         <View
           style={[
             styles.backdrop,
