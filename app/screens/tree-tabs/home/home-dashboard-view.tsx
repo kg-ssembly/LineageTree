@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { ActivityIndicator, Button, Text, useTheme } from 'react-native-paper';
-import { FloatingSnackbar, GlobalStyles, HorizontalTabStrip, InfoDialog, Reveal, ScreenBackground, SectionCard, SharedLoader, TabStripCard } from '../../../../components';
+import { FloatingSnackbar, GlobalStyles, HorizontalTabStrip, InfoDialog, Reveal, ScreenBackground, SectionCard, TabStripCard } from '../../../../components';
 import type { MainTabParamList } from '../../../../components/dto/navigation';
 import { useI18n } from '../../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../../i18n/keys';
@@ -34,8 +34,10 @@ import { TreeProgressPanel } from './sections/tree-progress-panel';
 import { SetupChecklistCard, type SetupChecklistItem } from './sections/setup-checklist-card';
 import { FirstTreeGuideCard } from './sections/first-tree-guide-card';
 import { useFirstTreeGuideState } from './hooks/use-first-tree-guide';
+import { useTreeStore } from '../../../../stores/tree-store';
 import { guideProgress, nextGuideStep } from '../../../../components/first-tree-guide';
 import type { NextStepInfo } from './sections/coming-up-card';
+import { HomeSkeleton } from '../../../../components/skeleton';
 
 const styles = GlobalStyles.treeDetail;
 const profileStyles = GlobalStyles.personProfile;
@@ -619,18 +621,20 @@ export function HomeDashboardView(props: SharedTabProps) {
 
   // New trees: walk the person through adding parents, then grandparents, one card at a time.
   const guideState = useFirstTreeGuideState(dashboardVisitStorageId);
+  // Large trees load a branch at a time, so count the whole tree, not what is on screen.
+  const treePeopleCount = useTreeStore((state) => (state.treeDataTreeId === selectedTree.id ? state.graphTotalPeople : 0)) || people.length;
   const guide = useMemo(() => {
-    if (!canEdit || !currentAssignedPerson || !guideState.ready || guideState.hidden || people.length > 40) return null;
+    if (!canEdit || !currentAssignedPerson || !guideState.ready || guideState.hidden || treePeopleCount > 40) return null;
     const step = nextGuideStep(currentAssignedPerson.id, relationships, guideState.skipped);
     if (!step) return null;
     return { step, child: peopleById.get(step.childId) ?? null, ...guideProgress(currentAssignedPerson.id, relationships) };
-  }, [canEdit, currentAssignedPerson, guideState.hidden, guideState.ready, guideState.skipped, people.length, peopleById, relationships]);
+  }, [canEdit, currentAssignedPerson, guideState.hidden, guideState.ready, guideState.skipped, peopleById, relationships, treePeopleCount]);
 
   if (loadingTreeData) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.background }]}>
+      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         <ScreenBackground />
-        <SharedLoader visible label={t(K.dashboard.preparingYourFamilyHome)} description={t(K.dashboard.loadingHomeDetails)} />
+        <HomeSkeleton label={t(K.skeleton.loadingHome)} />
       </View>
     );
   }
