@@ -74,7 +74,8 @@ import { Checkbox } from 'react-native-paper';
 import { PersonPortrait } from './ui/person-portrait';
 
 const styles = GlobalStyles.familyTreeCanvas;
-const LONG_NAME_TOOLTIP_THRESHOLD = 22;
+// Cards fit about two lines of ~12 characters; longer names get the hover tooltip.
+const LONG_NAME_TOOLTIP_THRESHOLD = 14;
 const MINIMAP_WIDTH = 168;
 const MINIMAP_HEIGHT = 112;
 const MINIMAP_MIN_PEOPLE = 12;
@@ -1268,21 +1269,40 @@ function FamilyTreeCanvas({
     </AdaptiveDialog>
   );
 
+  // Pinned to the viewport's left edge, at each row's on-screen height, so the
+  // labels stay visible however wide the tree is.
+  const renderGenerationLabels = () => {
+    if (generationRows.length < 2 || scale < 0.3) return null;
+    const viewportHeight = activeViewportSize.height;
+    return generationRows.map(({ y, generation }) => {
+      const top = (y + pan.y) * scale + (C.NODE_HEIGHT * scale) / 2 - 11;
+      if (top < 56 || top > viewportHeight - 80) return null;
+      return (
+        <View key={`generation-${y}`} pointerEvents="none" style={[styles.generationLabel, { top }]}>
+          <Text variant="labelSmall" numberOfLines={1} style={[styles.generationLabelText, { color: theme.colors.onSurfaceVariant, backgroundColor: theme.colors.surfaceVariant }]}>
+            {t(K.tree.generationLabel).replace('{count}', String(generation))}
+          </Text>
+        </View>
+      );
+    });
+  };
+
   const renderMinimap = () => {
     const { width: vw, height: vh } = activeViewportSize;
     if (Platform.OS !== 'web' || vw < 640 || vh < 360 || positionedPeople.length < MINIMAP_MIN_PEOPLE) return null;
-    const mapScale = Math.min(MINIMAP_WIDTH / contentBounds.width, MINIMAP_HEIGHT / contentBounds.height);
-    const toMapX = (x: number) => (x - contentBounds.minX) * mapScale;
-    const toMapY = (y: number) => (y - contentBounds.minY) * mapScale;
+    const mapScaleX = MINIMAP_WIDTH / contentBounds.width;
+    const mapScaleY = MINIMAP_HEIGHT / contentBounds.height;
+    const toMapX = (x: number) => (x - contentBounds.minX) * mapScaleX;
+    const toMapY = (y: number) => (y - contentBounds.minY) * mapScaleY;
     const viewLeft = -pan.x;
     const viewTop = -pan.y;
     const viewWidth = vw / scale;
     const viewHeight = vh / scale;
-    const mapWidth = contentBounds.width * mapScale;
-    const mapHeight = contentBounds.height * mapScale;
+    const mapWidth = MINIMAP_WIDTH;
+    const mapHeight = MINIMAP_HEIGHT;
     const jumpTo = (locationX: number, locationY: number) => {
-      const centerX = contentBounds.minX + locationX / mapScale;
-      const centerY = contentBounds.minY + locationY / mapScale;
+      const centerX = contentBounds.minX + (locationX - 6) / mapScaleX;
+      const centerY = contentBounds.minY + (locationY - 6) / mapScaleY;
       const nextPan = { x: -(centerX - viewWidth / 2), y: -(centerY - viewHeight / 2) };
       scheduleViewportState(clampPanToViewport(nextPan, scale, vw, vh), scale);
     };
@@ -1290,7 +1310,12 @@ function FamilyTreeCanvas({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t(K.tree.treeOverview)}
-        onPress={(event) => jumpTo(event.nativeEvent.locationX, event.nativeEvent.locationY)}
+        onPress={(event) => {
+          // Web only: measure against the overview box itself, not the dot under the pointer.
+          const rect = (event.currentTarget as unknown as HTMLElement).getBoundingClientRect();
+          const native = event.nativeEvent as unknown as { clientX: number; clientY: number };
+          jumpTo(native.clientX - rect.left, native.clientY - rect.top);
+        }}
         style={[styles.minimap, { width: mapWidth + 12, height: mapHeight + 12, backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}
       >
         <Svg width={mapWidth} height={mapHeight} pointerEvents="none">
@@ -1299,8 +1324,8 @@ function FamilyTreeCanvas({
               key={person.id}
               x={toMapX(x)}
               y={toMapY(y)}
-              width={Math.max(2, C.NODE_WIDTH * mapScale)}
-              height={Math.max(2, C.NODE_HEIGHT * mapScale)}
+              width={Math.max(2, C.NODE_WIDTH * mapScaleX)}
+              height={Math.max(2, C.NODE_HEIGHT * mapScaleY)}
               rx={1}
               fill={person.id === highlightedPersonId || person.id === currentUserPersonId ? theme.colors.primary : theme.colors.outline}
               opacity={person.id === highlightedPersonId || person.id === currentUserPersonId ? 1 : 0.55}
@@ -1309,8 +1334,8 @@ function FamilyTreeCanvas({
           <Rect
             x={Math.max(0, toMapX(viewLeft))}
             y={Math.max(0, toMapY(viewTop))}
-            width={Math.min(mapWidth, viewWidth * mapScale)}
-            height={Math.min(mapHeight, viewHeight * mapScale)}
+            width={Math.min(mapWidth, viewWidth * mapScaleX)}
+            height={Math.min(mapHeight, viewHeight * mapScaleY)}
             fill={theme.colors.primary}
             fillOpacity={0.08}
             stroke={theme.colors.primary}
@@ -1329,7 +1354,9 @@ function FamilyTreeCanvas({
             styles.viewport,
             { borderColor: 'transparent', borderWidth: 0, backgroundColor: 'transparent', overflow: 'hidden' },
             Platform.OS === 'web'
-                ? ({ cursor: 'grab', touchAction: 'none', userSelect: 'none' } as any)
+                // overflow: clip stops focus (Tab, or a button click) from scrolling the
+                // clipped viewport, which used to push the floating controls off screen.
+                ? ({ cursor: 'grab', touchAction: 'none', userSelect: 'none', overflow: 'clip' } as any)
                 : null,
             viewportStyle,
           ]}
@@ -1388,14 +1415,6 @@ function FamilyTreeCanvas({
             ))}
           </Svg>
 
-          {generationRows.length > 1 && scale >= 0.3 ? generationRows.map(({ y, minX, generation }) => (
-            <View key={`generation-${y}`} pointerEvents="none" style={[styles.generationLabel, { left: minX - 132, top: y + C.NODE_HEIGHT / 2 - 12 }]}>
-              <Text variant="labelSmall" numberOfLines={1} style={[styles.generationLabelText, { color: theme.colors.onSurfaceVariant, backgroundColor: theme.colors.surfaceVariant }]}>
-                {t(K.tree.generationLabel).replace('{count}', String(generation))}
-              </Text>
-            </View>
-          )) : null}
-
           {visiblePeople.map(({ person, x, y }) => {
             return (
                 <PersonNode
@@ -1434,6 +1453,7 @@ function FamilyTreeCanvas({
           })}
         </Animated.View>
 
+        {renderGenerationLabels()}
         {renderMinimap()}
         {floatingControls ? renderFloatingControls(mode) : null}
       </View>

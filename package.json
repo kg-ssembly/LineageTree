@@ -36,7 +36,7 @@
     "test:functions": "npm --prefix functions test",
     "emulators": "npm run build:functions && firebase emulators:start --project demo-lineagetree --config firebase.test.json --only firestore,auth,storage,functions",
     "seed:emulator": "node scripts/seed-emulator.cjs",
-    "web:emulators": "node scripts/start-e2e-web.cjs",
+    "web:emulators": "node scripts/start-e2e-web.cjs --watch",
     "migrate:family-data": "node scripts/migrate-family-data.cjs"
   },
   "dependencies": {

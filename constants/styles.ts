@@ -2096,8 +2096,8 @@ export class GlobalStyles {
         },
         generationLabel: {
             position: 'absolute',
-            width: 120,
-            alignItems: 'flex-end',
+            left: 8,
+            zIndex: 3,
         },
         generationLabelText: {
             borderRadius: 12,
