@@ -10,6 +10,7 @@ import { type AuthFieldConfig } from '../shared/auth-form-view';
 import { validateEmail, validateLoginPassword } from '../shared/auth-validation';
 import { authErrorCode } from '../../../../providers/account-security';
 import { auth } from '../../../../providers/firebase-provider';
+import { clearIncomingUrl, latestIncomingUrl, onIncomingUrl } from '../../../../components/incoming-links';
 
 type LoginNavigation = {
   navigate: (name: string) => void;
@@ -154,11 +155,16 @@ export function useLoginScreenController(navigation: LoginNavigation) {
       return () => { active = false; };
     }
 
-    void Linking.getInitialURL().then(receiveEmailLink).catch(() => {});
-    const subscription = Linking.addEventListener('url', ({ url }) => { void receiveEmailLink(url).catch(() => {}); });
+    // The link may have opened the app before this screen mounted (cold start, or a running
+    // app that navigated here), so start from the latest URL the app received.
+    const receive = (url: string | null) => receiveEmailLink(url)
+      .then(() => { if (url && isSignInWithEmailLink(auth, url)) clearIncomingUrl(url); })
+      .catch(() => {});
+    void (latestIncomingUrl() ? Promise.resolve(latestIncomingUrl()) : Linking.getInitialURL()).then(receive).catch(() => {});
+    const unsubscribe = onIncomingUrl((url) => { void receive(url); });
     return () => {
       active = false;
-      subscription.remove();
+      unsubscribe();
     };
   }, [completeMagicLink, t]);
 

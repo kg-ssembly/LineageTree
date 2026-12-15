@@ -11,6 +11,7 @@ import * as Updates from 'expo-updates';
 import { en as paperDatesEn, registerTranslation } from 'react-native-paper-dates';
 import { getAppThemes } from './constants/theme';
 import linking from './app/navigation/app-linking';
+import './components/incoming-links';
 import RootNavigator from './app/navigation/root-navigator';
 import { setActiveLanguage } from './i18n';
 import { useLanguageStore } from './stores/language-store';
