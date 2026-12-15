@@ -5,7 +5,7 @@ import type { MergePreview } from '../components/dto/merge';
 import type { PersonRecord } from '../components/dto/person';
 import type { RelationshipRecord } from '../components/dto/relationship';
 import type { FamilyTree } from '../components/dto/tree';
-import { buildMergePreview } from '../providers/merge-intelligence';
+import { buildMergePreview, markLinkedMatches } from '../providers/merge-intelligence';
 
 function makeTree(
   id: string,
@@ -466,4 +466,14 @@ test('buildMergePreview caps confidence scores at 99 even when all signals match
   assert.ok(match);
   assert.equal(match?.confidenceScore, 99);
   assert.equal(match?.confidenceLabel, 'Very likely same person');
+});
+
+test('matches with a person already linked elsewhere carry the reason; others are left alone', () => {
+  const matches = [{ id: 'a', sourcePersonId: 's1', targetPersonId: 't1' }, { id: 'b', sourcePersonId: 's2', targetPersonId: 't2' }];
+  const linked = new Map([['t2', { personId: 't2', treeId: 'third', treeName: 'Dlamini' }]]);
+  const marked = markLinkedMatches(matches, linked);
+  assert.equal('linkedElsewhere' in marked[0], false);
+  assert.deepEqual(marked[1].linkedElsewhere, { personId: 't2', treeId: 'third', treeName: 'Dlamini' });
+  // Once unlinked, a fresh marking clears the reason.
+  assert.equal('linkedElsewhere' in markLinkedMatches(marked, new Map())[1], false);
 });

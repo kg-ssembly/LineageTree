@@ -42,6 +42,8 @@ export interface MergePersonMatch {
   signals: MergeMatchSignal[];
   guidedQuestions: GuidedMatchQuestion[];
   conflicts: MergeConflict[];
+  /** Set when one of the two people is already linked to another tree: such a match cannot be linked. */
+  linkedElsewhere?: { personId: string; treeId: string; treeName: string };
 }
 
 export interface MergeTreeSummary {

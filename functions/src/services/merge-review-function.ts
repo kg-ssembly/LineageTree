@@ -3,7 +3,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import type { MergeApproval, MergeConflictChoice, MergeRequestRecord, MergeReviewDecision } from '../../../components/dto/merge';
 import { buildMergeReviewUpdate, validateSelectedMergeMatches } from '../../../providers/family-tree-merge-review-workflow';
 import { assertTreesMergeCompatible } from '../../../providers/tree-merge-eligibility';
-import { buildMergePreview } from '../../../providers/merge-intelligence';
+import { buildMergePreview, markLinkedMatches, type ActivePersonLink } from '../../../providers/merge-intelligence';
 import {
   MERGE_HISTORY_COLLECTION,
   MERGE_REQUESTS_COLLECTION,
@@ -42,14 +42,16 @@ export class MergeReviewFunction {
       throw new HttpsError('permission-denied', 'You need editor access to both trees before starting a merge.');
     }
     this.validateTreeEligibility(source.tree, target.tree, source.people, target.people);
-    const preview = buildMergePreview(source, target);
+    const built = buildMergePreview(source, target);
+    const linked = await this.activeLinksForTrees([sourceTreeId, targetTreeId]);
+    const preview = { ...built, matches: markLinkedMatches(built.matches, linked) };
     if (preview.matches.length === 0) {
       throw new HttpsError('failed-precondition', 'No likely person matches were found between these trees yet.');
     }
     const sourceIds = new Set<string>();
     const targetIds = new Set<string>();
     const selectedMatchIds = preview.matches.filter((match) => {
-      if (match.confidenceScore < 65 || sourceIds.has(match.sourcePersonId) || targetIds.has(match.targetPersonId)) return false;
+      if (match.linkedElsewhere || match.confidenceScore < 65 || sourceIds.has(match.sourcePersonId) || targetIds.has(match.targetPersonId)) return false;
       sourceIds.add(match.sourcePersonId);
       targetIds.add(match.targetPersonId);
       return true;
@@ -65,6 +67,29 @@ export class MergeReviewFunction {
       createdAt: timestamp, updatedAt: timestamp,
     });
     return { id: ref.id, preview };
+  }
+
+  /** People of these trees who already have an active link, with the tree they are linked to. */
+  private async activeLinksForTrees(treeIds: string[]) {
+    const linked = new Map<string, ActivePersonLink>();
+    const snapshots = await Promise.all(treeIds.flatMap(treeId => (['sourceTreeId', 'targetTreeId'] as const).map(field =>
+      this.db.collection('personLinks').where(field, '==', treeId).where('active', '==', true).get())));
+    const otherTreeIds = new Set<string>();
+    const entries: Array<{ personId: string; treeId: string }> = [];
+    for (const doc of snapshots.flatMap(snapshot => snapshot.docs)) {
+      const link = doc.data();
+      entries.push({ personId: link.sourcePersonId, treeId: link.targetTreeId }, { personId: link.targetPersonId, treeId: link.sourceTreeId });
+      otherTreeIds.add(link.sourceTreeId); otherTreeIds.add(link.targetTreeId);
+    }
+    const names = new Map<string, string>();
+    await Promise.all([...otherTreeIds].map(async id => {
+      const tree = await this.db.collection(TREES_COLLECTION).doc(id).get();
+      names.set(id, String(tree.data()?.name ?? 'another tree'));
+    }));
+    for (const entry of entries) {
+      if (entry.personId && !linked.has(entry.personId)) linked.set(entry.personId, { ...entry, treeName: names.get(entry.treeId) ?? 'another tree' });
+    }
+    return linked;
   }
 
   private validateTreeEligibility(
@@ -225,6 +250,12 @@ export class MergeReviewFunction {
       }
       const matches = getMergeSelectedMatches(request);
       const people = await Promise.all(matches.flatMap(m => [m.sourcePersonId, m.targetPersonId]).map(id => tx.get(this.db.collection(PEOPLE_COLLECTION).doc(id))));
+      // A person can be linked to only one other tree at a time (until unlinked).
+      const existingLinks = await Promise.all(matches.flatMap(m => [m.sourcePersonId, m.targetPersonId]).flatMap(id =>
+        (['sourcePersonId', 'targetPersonId'] as const).map(field => tx.get(this.db.collection('personLinks').where(field, '==', id).where('active', '==', true)))));
+      if (existingLinks.some(snapshot => !snapshot.empty)) {
+        throw new HttpsError('failed-precondition', 'A matched family member is already linked to another tree. Unlink them there first.');
+      }
       const timestamp = nowIso();
       matches.forEach((match, index) => {
         const source = people[index * 2], target = people[index * 2 + 1];

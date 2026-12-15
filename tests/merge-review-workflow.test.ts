@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { MergeApproval, MergeRequestRecord } from '../components/dto/merge';
-import { buildMergeReviewUpdate } from '../providers/family-tree-merge-review-workflow';
+import { buildMergeReviewUpdate, validateSelectedMergeMatches } from '../providers/family-tree-merge-review-workflow';
 
 function makeRequest(overrides: Partial<MergeRequestRecord> = {}): MergeRequestRecord {
   return {
@@ -148,4 +148,12 @@ test('approval still rejects ambiguous person selections', () => {
     sourceTreeId: request.sourceTreeId,
     targetTreeId: request.targetTreeId,
   }), /Each source family member can only be matched once/);
+});
+
+test('a selected match whose person is already linked elsewhere cannot be approved', () => {
+  const request = {
+    selectedMatchIds: ['a'],
+    preview: { matches: [{ id: 'a', sourcePersonId: 's', targetPersonId: 't', linkedElsewhere: { personId: 't', treeId: 'x', treeName: 'Dlamini' } }] },
+  } as unknown as MergeRequestRecord;
+  assert.throws(() => validateSelectedMergeMatches(request), /already linked to Dlamini/);
 });

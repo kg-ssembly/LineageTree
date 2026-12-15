@@ -4,6 +4,10 @@ export function validateSelectedMergeMatches(request: MergeRequestRecord) {
   const targetPersonIds = new Set<string>();
 
   request.preview.matches.filter((match) => request.selectedMatchIds.includes(match.id)).forEach((match) => {
+    if (match.linkedElsewhere) {
+      throw new Error(`This family member is already linked to ${match.linkedElsewhere.treeName}. Unlink them there first.`);
+    }
+
     if (sourcePersonIds.has(match.sourcePersonId)) {
       throw new Error('Each source family member can only be matched once in a merge.');
     }

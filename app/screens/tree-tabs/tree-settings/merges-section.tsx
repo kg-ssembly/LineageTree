@@ -243,6 +243,13 @@ export function MergesSection({
 
                           return (
                             <View key={`${request.id}-${match.id}`} style={{ marginBottom: 8 }}>
+                              {match.linkedElsewhere ? (
+                                // One link per person: this match cannot be chosen until they are unlinked there.
+                                <View style={[styles.collaboratorChipRow, { justifyContent: 'space-between' }]}>
+                                  <Text variant="bodySmall">{match.confidenceScore}% · {match.confidenceLabel}</Text>
+                                  <StatusBadge icon="link-lock">{t(K.treeSettings.alreadyLinkedTo, { tree: match.linkedElsewhere.treeName })}</StatusBadge>
+                                </View>
+                              ) : (
                               <Pressable onPress={() => toggleMergeSelection(request.id, match.id)}>
                                 <View style={[styles.collaboratorChipRow, { justifyContent: 'space-between' }]}>
                                   <Text variant="bodySmall">{match.confidenceScore}% · {match.confidenceLabel}</Text>
@@ -251,6 +258,7 @@ export function MergesSection({
                                   </StatusBadge>
                                 </View>
                               </Pressable>
+                              )}
                               <ProgressBar progress={match.confidenceScore / 100} style={{ marginTop: 4, height: 8, borderRadius: 999 }} />
                             </View>
                           );

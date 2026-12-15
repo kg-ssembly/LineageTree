@@ -295,6 +295,23 @@ function comparePeople(source: PersonMergeFacts, target: PersonMergeFacts): Merg
   };
 }
 
+export type ActivePersonLink = { personId: string; treeId: string; treeName: string };
+
+/**
+ * A person can be linked to only one other tree at a time. Marks matches where either person
+ * already has an active link, so they are shown with the reason and never selected.
+ */
+export function markLinkedMatches<T extends { sourcePersonId: string; targetPersonId: string }>(matches: T[], linked: Map<string, ActivePersonLink>): Array<T & { linkedElsewhere?: ActivePersonLink }> {
+  return matches.map((match) => {
+    const existing = linked.get(match.sourcePersonId) ?? linked.get(match.targetPersonId);
+    if (!existing) {
+      const { linkedElsewhere: _ignored, ...rest } = match as T & { linkedElsewhere?: ActivePersonLink };
+      return rest as T;
+    }
+    return { ...match, linkedElsewhere: existing };
+  });
+}
+
 export function buildMergePreview(source: TreeBundle, target: TreeBundle): MergePreview {
   const sourceFacts = buildTreeMergeFacts(source);
   const targetFacts = buildTreeMergeFacts(target);

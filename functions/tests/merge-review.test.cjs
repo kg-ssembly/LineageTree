@@ -15,21 +15,30 @@ function fixture(targetName = 'Zulu') {
       ] },
     },
   };
+  const query = (collection, filters) => ({
+    filters,
+    where: (field, operator, value) => query(collection, [...filters, [field, operator, value]]),
+    get: async () => {
+      const docs = Object.keys(records)
+        .filter((path) => path.startsWith(`${collection}/`) && filters.every(([field, operator, value]) => (operator === 'array-contains'
+          ? records[path][field]?.includes(value) : records[path][field] === value)))
+        .map(snapshot);
+      return { docs, empty: docs.length === 0 };
+    },
+  });
   const snapshot = (path) => ({ id: path.split('/')[1], exists: !!records[path], data: () => records[path] });
   const writes = [];
   const db = {
     collection: (collection) => ({
-      where: (field, operator, value) => ({ get: async () => ({ docs: Object.keys(records)
-        .filter((path) => path.startsWith(`${collection}/`) && (operator === 'array-contains'
-          ? records[path][field]?.includes(value) : records[path][field] === value))
-        .map(snapshot) }) }),
+      where: (field, operator, value) => query(collection, [[field, operator, value]]),
       doc: (id = 'new-request') => ({
         id, path: `${collection}/${id}`, get: async () => snapshot(`${collection}/${id}`),
         set: async (data) => writes.push(data),
       }),
     }),
     runTransaction: async (callback) => callback({
-      get: async (ref) => snapshot(ref.path),
+      get: async (ref) => (ref.filters ? ref.get() : snapshot(ref.path)),
+      set: (ref, data) => writes.push(data),
       update: (ref, data) => {
         // Firestore rejects undefined values, including nested approval fields.
         const validate = (value) => {
@@ -111,4 +120,40 @@ test('a failed link sends an approved merge back for review instead of leaving i
   const reopened = writes.at(-1);
   assert.deepEqual(reopened.approvals, []);
   assert.match(reopened.reviewerComments.at(-1), /moved or was removed/);
+});
+
+test('a person already linked to another tree is shown with the reason and never selected', async () => {
+  const { service, writes, records } = fixture('Khumalo');
+  records['trees/target'].editorIds = ['editor'];
+  records['trees/third'] = { name: 'Dlamini' };
+  records['persons/s'] = { treeId: 'source', treeMembershipIds: ['source'], firstName: 'Thabo', lastName: 'Khumalo', birthDate: '1950-01-01', gender: 'male' };
+  records['persons/t'] = { treeId: 'target', treeMembershipIds: ['target'], firstName: 'Thabo', lastName: 'Khumalo', birthDate: '1950-01-01', gender: 'male' };
+  records['personLinks/old'] = { sourceTreeId: 'third', targetTreeId: 'source', sourcePersonId: 'x', targetPersonId: 's', active: true };
+  const created = await service.create('editor', 'source', 'target');
+  const match = created.preview.matches.find((m) => m.sourcePersonId === 's');
+  assert.deepEqual(match.linkedElsewhere, { personId: 's', treeId: 'third', treeName: 'Dlamini' });
+  assert.deepEqual(writes.at(-1).selectedMatchIds, []);
+});
+
+test('linking refuses a person who is already linked, and unlinking frees them again', async () => {
+  const { service, records } = fixture('Khumalo');
+  records['trees/source'].editorIds = ['editor'];
+  records['trees/target'].editorIds = ['editor'];
+  records['mergeRequests/request'].selectedMatchIds = ['one'];
+  records['mergeRequests/request'].preview.matches = [{ id: 'one', sourcePersonId: 's', targetPersonId: 't1' }];
+  records['persons/s'] = { treeId: 'source', lastName: 'Khumalo' };
+  records['persons/t1'] = { treeId: 'target', lastName: 'Khumalo' };
+  records['personLinks/old'] = { sourceTreeId: 'third', targetTreeId: 'target', sourcePersonId: 'x', targetPersonId: 't1', active: true };
+  let request = records['mergeRequests/request'];
+  Object.defineProperty(records, 'mergeRequests/request', { get: () => request, configurable: true, enumerable: true });
+  const approve = () => service.review('editor', { requestId: 'request', decision: 'approve' });
+  const track = (data) => { if ('status' in data) request = { ...request, ...data }; };
+  const original = service.db.runTransaction;
+  service.db.runTransaction = (callback) => original((tx) => callback({ ...tx, update: (ref, data) => { track(data); tx.update(ref, data); } }));
+  await assert.rejects(approve(), (error) => error.code === 'failed-precondition' && /already linked to another tree/.test(error.message));
+  assert.equal(request.status, 'changes-requested');
+  records['personLinks/old'].active = false;
+  request = { ...request, status: 'pending' };
+  await approve();
+  assert.equal(request.status, 'applied');
 });

@@ -1057,6 +1057,7 @@ export const I18N_KEYS = {
     suggestedMaidenSurnameTreesMessage: 'treeSettings.suggestedMaidenSurnameTreesMessage',
     myFamilyTreesTitle: 'treeSettings.myFamilyTreesTitle',
     myFamilyTreesMessage: 'treeSettings.myFamilyTreesMessage',
+    alreadyLinkedTo: 'treeSettings.alreadyLinkedTo',
   },
   notifications: {
     activityOverview: 'notifications.activityOverview',
@@ -3225,6 +3226,7 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.verifyEmail.notYet]: "Your email isn't verified yet. Open the link in the email, then try again.",
   [I18N_KEYS.verifyEmail.signOut]: "Sign out",
   [I18N_KEYS.verifyEmail.useAnother]: "Wrong address? Sign out and create the account again with the right email.",
+  [I18N_KEYS.treeSettings.alreadyLinkedTo]: "Already linked to {tree}",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;
