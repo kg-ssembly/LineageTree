@@ -22,7 +22,7 @@ function loadTypescript(file, dependencies, globals = {}) {
   return module.exports;
 }
 
-function fixture(providerIds = ['password']) {
+function fixture(providerIds = ['password'], options = {}) {
   const calls = [];
   let linkError = null;
   let authTime = Date.now() / 1000;
@@ -47,7 +47,14 @@ function fixture(providerIds = ['password']) {
       return { user: target };
     },
     async linkWithPopup(target) { return firebase.linkWithCredential(target, { providerId: 'google.com' }); },
-    async signInWithCredential(_auth, credential) { calls.push(['signIn', credential.providerId]); return { user: auth.currentUser }; },
+    async signInWithCredential(_auth, credential) {
+      calls.push(['signIn', credential.providerId]);
+      if (options.googleCollisionEmail && credential.providerId === 'google.com') {
+        throw Object.assign(new Error('exists'), { code: 'auth/account-exists-with-different-credential', customData: { email: options.googleCollisionEmail } });
+      }
+      return { user: auth.currentUser };
+    },
+    async signInWithEmailAndPassword(_auth, email) { calls.push(['passwordSignIn', email]); return { user: auth.currentUser }; },
     async signInWithEmailLink(_auth, email, link) { calls.push(['emailLinkSignIn', email, link]); return { user: auth.currentUser }; },
     isSignInWithEmailLink: (_auth, link) => link.includes('mode=signIn'),
     async reauthenticateWithCredential(target) { calls.push(['reauthenticate', target.uid]); authTime = Date.now() / 1000; },
@@ -96,8 +103,8 @@ function fixture(providerIds = ['password']) {
       deleteMyAccountServer: async () => { calls.push(['deleteAccount']); },
     },
     '../providers/mobile-auth-provider': {
-      mobileAuthAvailable: false,
-      getMobileGoogleIdToken: async () => { throw new Error('native unavailable'); },
+      mobileAuthAvailable: !!options.mobile,
+      getMobileGoogleIdToken: async () => { if (options.mobile) return 'google-id-token'; throw new Error('native unavailable'); },
       requestMobilePhoneVerification: async () => { throw new Error('native unavailable'); },
       signOutMobileGoogle: async () => { calls.push(['googleSignOut']); },
     },
@@ -275,4 +282,31 @@ test('sign-out and account deletion clear locally cached account data', async ()
     assert.deepEqual(cachedTrees.getState().people, [], action);
     assert.equal(deviceStorage.has('lineagetree-tree-store'), false, action);
   }
+});
+
+test('a Google sign-in refused for an existing email is connected after signing in the original way', async () => {
+  const f = fixture(['password'], { mobile: true, googleCollisionEmail: 'Original@Example.test' });
+  f.store.setState({ user: null, firebaseUser: null });
+  await assert.rejects(f.store.getState().signInWithGoogle(), { code: 'auth/account-exists-with-different-credential' });
+  assert.match(f.store.getState().error, /Google will be connected to it automatically/);
+  await f.store.getState().signIn('original@example.test', 'password123');
+  assert.deepEqual(f.calls.find(call => call[0] === 'link'), ['link', 'original', 'google.com']);
+  assert.match(f.store.getState().signInNotice, /Google is now connected/);
+});
+
+test('a refused Google sign-in is never linked into an account with another email', async () => {
+  const f = fixture(['password'], { mobile: true, googleCollisionEmail: 'someone-else@example.test' });
+  await assert.rejects(f.store.getState().signInWithGoogle());
+  await f.store.getState().signIn('original@example.test', 'password123');
+  assert.equal(f.calls.some(call => call[0] === 'link'), false);
+  assert.equal(f.store.getState().signInNotice, null);
+});
+
+test('signing out forgets a pending Google sign-in', async () => {
+  const f = fixture(['password'], { mobile: true, googleCollisionEmail: 'original@example.test' });
+  await assert.rejects(f.store.getState().signInWithGoogle());
+  await f.store.getState().signOut();
+  f.auth.currentUser = f.user;
+  await f.store.getState().signIn('original@example.test', 'password123');
+  assert.equal(f.calls.some(call => call[0] === 'link'), false);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertPhoneChallenge, assertRecentAuthentication, assertRemovableProvider, normalizeAccountPhone, accountSecurityErrorMessage, needsEmailVerification } from '../providers/account-security';
+import { assertPhoneChallenge, assertRecentAuthentication, assertRemovableProvider, normalizeAccountPhone, accountSecurityErrorMessage, needsEmailVerification, pendingLinkApplies } from '../providers/account-security';
 
 test('account changes require a recent real authentication, not just a refreshed token', () => {
   const now = 1_000_000;
@@ -54,4 +54,11 @@ test('only unverified email and password accounts are asked to verify', () => {
   assert.equal(needsEmailVerification({ email: 'a@x.test', emailVerified: false, providerData: [...password, { providerId: 'phone' }] }), false);
   assert.equal(needsEmailVerification({ email: null, emailVerified: false, providerData: [{ providerId: 'phone' }] }), false);
   assert.equal(needsEmailVerification(null), false);
+});
+
+test('a pending sign-in method is linked only into the account with the same email', () => {
+  assert.equal(pendingLinkApplies('Thabo@Example.test', 'thabo@example.test '), true);
+  assert.equal(pendingLinkApplies('thabo@example.test', 'other@example.test'), false);
+  assert.equal(pendingLinkApplies(null, 'thabo@example.test'), false);
+  assert.equal(pendingLinkApplies('thabo@example.test', null), false);
 });

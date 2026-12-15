@@ -59,6 +59,16 @@ export function needsEmailVerification(user: { email?: string | null; emailVerif
   return providers.includes('password');
 }
 
+/**
+ * A sign-in that failed with account-exists-with-different-credential leaves its credential
+ * pending. It is linked after the person signs in another way, but only into the account
+ * with the same email: never into a different person's account.
+ */
+export function pendingLinkApplies(pendingEmail: string | null | undefined, signedInEmail: string | null | undefined) {
+  if (!pendingEmail || !signedInEmail) return false;
+  return pendingEmail.trim().toLowerCase() === signedInEmail.trim().toLowerCase();
+}
+
 export function assertRemovableProvider(providers: readonly string[], providerId: string) {
   const unique = new Set(providers);
   if (!unique.has(providerId)) throw accountError('auth/no-such-provider');
@@ -88,7 +98,7 @@ export function accountSecurityErrorMessage(error: unknown): string | null {
     case 'auth/email-already-in-use':
       return 'This sign-in method belongs to a different account. No profiles were merged. Sign into your original account to access its family trees.';
     case 'auth/account-exists-with-different-credential':
-      return 'Sign in with your original method, then connect Google in Account & preferences. Your existing profile has not changed.';
+      return 'An account already uses this email with another sign-in method. Sign in with your email and password or an email link, and Google will be connected to it automatically. Your existing profile has not changed.';
     case 'auth/requires-recent-login': return 'Verify your current sign-in method, then try again.';
     case 'auth/user-mismatch': return 'Use the Google account already connected to this profile.';
     case 'auth/no-such-provider': return 'This sign-in method is no longer connected. Refresh and try again.';

@@ -25,6 +25,7 @@ import {
   onAuthStateChanged,
   updateProfile,
   User as FirebaseUser,
+  type AuthCredential,
 } from 'firebase/auth';
 import {
   collection,
@@ -43,7 +44,7 @@ import { sendMagicLinkEmailNotification, sendPasswordResetEmailNotification, sen
 import type { UserProfile } from '../components/dto/user';
 import type { KinshipSystem, TreeRole } from '../components/dto/tree';
 import type { AppLanguage } from '../i18n';
-import { accountError, accountSecurityErrorMessage, assertSameAccount, assertRecentAuthentication, assertPhoneChallenge, assertRemovableProvider, normalizeAccountPhone, type AccountPhoneChallenge } from '../providers/account-security';
+import { accountError, accountSecurityErrorMessage, pendingLinkApplies, assertSameAccount, assertRecentAuthentication, assertPhoneChallenge, assertRemovableProvider, normalizeAccountPhone, type AccountPhoneChallenge } from '../providers/account-security';
 import { getMobileGoogleIdToken, mobileAuthAvailable, requestMobilePhoneVerification, signOutMobileGoogle } from '../providers/mobile-auth-provider';
 import { CURRENT_APP_VERSION } from '../constants/app-metadata';
 import { deleteMyAccountServer, markAccountActiveServer } from '../providers/account-lifecycle-service';
@@ -61,6 +62,9 @@ export interface AuthState {
   accountBusy: boolean;
   accountError: string | null;
   accountNotice: string | null;
+  /** One-off message after sign-in, such as a sign-in method that was connected automatically. */
+  signInNotice: string | null;
+  clearSignInNotice: () => void;
   accountRevision: number;
   clearAccountFeedback: () => void;
   cancelAccountPhoneCode: () => void;
@@ -102,6 +106,24 @@ export interface AuthState {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+/** A Google sign-in refused because the email already has another method; linked after the next sign-in. */
+let pendingLinkCredential: { credential: AuthCredential; email: string | null } | null = null;
+
+async function linkPendingCredential(fbUser: FirebaseUser): Promise<string | null> {
+  const pending = pendingLinkCredential;
+  pendingLinkCredential = null;
+  if (!pending || !pendingLinkApplies(pending.email, fbUser.email)) return null;
+  try {
+    await linkWithCredential(fbUser, pending.credential);
+    await reload(fbUser).catch(() => {});
+    return 'Google is now connected to this account. You can sign in with either method.';
+  } catch (error) {
+    console.warn('Linking the pending Google sign-in failed', (error as { code?: string })?.code);
+    return 'You are signed in. Google could not be connected automatically: add it from Sign-in methods in your profile.';
+  }
+}
+
+
 function humaniseError(code: string): string {
   const securityMessage = accountSecurityErrorMessage({ code });
   if (securityMessage) return securityMessage;
@@ -111,7 +133,7 @@ function humaniseError(code: string): string {
     case 'auth/user-not-found':
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
-      return 'Incorrect email or password.';
+      return 'Incorrect email or password. If you created your account with Google or an email link, sign in that way, or use Forgot password to set a password.';
     case 'auth/email-already-in-use':
       return 'An account with that email already exists.';
     case 'auth/weak-password':
@@ -474,6 +496,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   accountBusy: false,
   accountError: null,
   accountNotice: null,
+  signInNotice: null,
+  clearSignInNotice: () => set({ signInNotice: null }),
   accountRevision: 0,
   clearAccountFeedback: () => set({ accountError: null, accountNotice: null }),
   cancelAccountPhoneCode: clearAccountPhoneChallenge,
@@ -538,8 +562,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const { user: fbUser } = await signInWithEmailAndPassword(auth, email, password);
+      const linkNotice = await linkPendingCredential(fbUser);
       const profile = await fetchUserProfile(fbUser.uid, fbUser);
-      set({ firebaseUser: fbUser, user: profile, loading: false });
+      set({ firebaseUser: fbUser, user: profile, loading: false, ...(linkNotice ? { signInNotice: linkNotice } : {}) });
     } catch (err: any) {
       set({ loading: false, error: humaniseError(err.code ?? '') });
       throw err;
@@ -634,6 +659,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const userId = get().user?.id;
       clearAccountPhoneChallenge();
+      pendingLinkCredential = null;
       phoneConfirmationResult = null;
       mobilePhoneSignInVerificationId = null;
       phoneRecaptchaVerifier?.clear();
@@ -719,6 +745,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (!isSignInWithEmailLink(auth, emailLink)) throw accountError('auth/invalid-action-code');
       const { user: fbUser } = await signInWithEmailLink(auth, normaliseEmail(email), emailLink);
       await AsyncStorage.removeItem(MAGIC_LINK_EMAIL_STORAGE_KEY);
+      const linkNotice = await linkPendingCredential(fbUser);
+      if (linkNotice) set({ signInNotice: linkNotice });
       const profile = await fetchUserProfile(fbUser.uid, fbUser);
       if (typeof window !== 'undefined' && window.history && typeof window.location?.origin === 'string') {
         window.history.replaceState({}, document.title, `${window.location.origin}/`);
@@ -737,7 +765,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       let fbUser: FirebaseUser;
       if (mobileAuthAvailable) {
         const idToken = await getMobileGoogleIdToken();
-        ({ user: fbUser } = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken)));
+        const credential = GoogleAuthProvider.credential(idToken);
+        try {
+          ({ user: fbUser } = await signInWithCredential(auth, credential));
+        } catch (error: any) {
+          if (error?.code === 'auth/account-exists-with-different-credential') {
+            pendingLinkCredential = { credential, email: error?.customData?.email ?? null };
+          }
+          throw error;
+        }
       } else {
         if (typeof window === 'undefined') throw accountError('account/native-auth-unavailable');
         const provider = new GoogleAuthProvider();
@@ -747,6 +783,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const profile = await fetchUserProfile(fbUser.uid, fbUser);
       set({ firebaseUser: fbUser, user: profile, loading: false });
     } catch (err: any) {
+      if (err?.code === 'auth/account-exists-with-different-credential' && !pendingLinkCredential) {
+        const credential = GoogleAuthProvider.credentialFromError(err);
+        if (credential) pendingLinkCredential = { credential, email: err?.customData?.email ?? null };
+      }
       console.error('Google sign-in failed', err?.code, err?.message);
       set({ loading: false, error: humaniseError(err.code ?? '') });
       throw err;

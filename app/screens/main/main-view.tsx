@@ -28,6 +28,7 @@ import { QuickSearch } from './quick-search-dialog';
 import { CelebrationToast } from '../../../components/celebration-toast';
 import { HomeSkeleton } from '../../../components/skeleton';
 import { noShadow } from '../../../constants/shadow';
+import { useAuthStore } from '../../../stores/auth-store';
 
 const styles = StyleSheet.create({
   container: {
@@ -70,6 +71,8 @@ const dialogChrome = StyleSheet.create({
 });
 
 export function MainScreenView({ controller }: { controller: ReturnType<typeof useMainScreenController> }) {
+  const signInNotice = useAuthStore((state) => state.signInNotice);
+  const clearSignInNotice = useAuthStore((state) => state.clearSignInNotice);
   const personBusy = useOperationStore((state) => isOperationPending(state.pending, PERSON_OPERATIONS));
   const relationshipBusy = useOperationStore((state) => isOperationPending(state.pending, RELATIONSHIP_OPERATIONS));
   const treeBusy = useOperationStore((state) => isOperationPending(state.pending, ['createTree', 'renameTree', 'removeTree', 'createTreeFromSurname']));
@@ -382,6 +385,9 @@ export function MainScreenView({ controller }: { controller: ReturnType<typeof u
         action={controller.snackUndo ? { label: controller.t(K.undo.undo), onPress: controller.snackUndo } : { label: controller.t(K.common.dismiss), onPress: controller.dismissSnackbar }}
       >
         {controller.snackMessage}
+      </FloatingSnackbar>
+      <FloatingSnackbar visible={!!signInNotice} onDismiss={clearSignInNotice} duration={8000} action={{ label: controller.t(K.common.dismiss), onPress: clearSignInNotice }}>
+        {signInNotice ?? ''}
       </FloatingSnackbar>
     </View>
   );
