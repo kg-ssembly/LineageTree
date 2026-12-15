@@ -57,7 +57,7 @@ export function accountSecurityErrorMessage(error: unknown): string | null {
     case 'account/last-sign-in-method': return 'Connect another sign-in method before removing this one.';
     case 'account/native-auth-unavailable': return 'Google and phone sign-in require a development or store build. They are not available in Expo Go.';
     case 'account/google-token-missing': return 'Google did not return a valid sign-in credential. Check the app registration and try again.';
-    case 'account/google-configuration-error': return 'Google sign-in is not configured for this app build. Install the latest build and try again.';
+    case 'account/google-configuration-error': return 'Google sign-in is not set up for this version of the app yet: its signing key is not registered with Firebase. Sign in with your email link or password for now, then install the latest build.';
     case 'account/google-sign-in-failed': return 'Google could not complete sign-in. Check your Google account and try again.';
     case 'account/google-sign-in-progress': return 'Google sign-in is already open. Finish or cancel it before trying again.';
     case 'account/google-play-services-unavailable': return 'Google Play Services is unavailable or needs an update on this device.';

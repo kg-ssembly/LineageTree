@@ -44,7 +44,7 @@ import type { UserProfile } from '../components/dto/user';
 import type { KinshipSystem, TreeRole } from '../components/dto/tree';
 import type { AppLanguage } from '../i18n';
 import { accountError, accountSecurityErrorMessage, assertSameAccount, assertRecentAuthentication, assertPhoneChallenge, assertRemovableProvider, normalizeAccountPhone, type AccountPhoneChallenge } from '../providers/account-security';
-import { getMobileGoogleIdToken, mobileAuthAvailable, requestMobilePhoneVerification } from '../providers/mobile-auth-provider';
+import { getMobileGoogleIdToken, mobileAuthAvailable, requestMobilePhoneVerification, signOutMobileGoogle } from '../providers/mobile-auth-provider';
 import { CURRENT_APP_VERSION } from '../constants/app-metadata';
 import { deleteMyAccountServer, markAccountActiveServer } from '../providers/account-lifecycle-service';
 import { runSessionCleanups } from './session-cleanup';
@@ -637,6 +637,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       phoneRecaptchaVerifier?.clear();
       phoneRecaptchaVerifier = null;
       await firebaseSignOut(auth);
+      await signOutMobileGoogle();
       await runSessionCleanups();
       await AsyncStorage.removeItem(MAGIC_LINK_EMAIL_STORAGE_KEY).catch(() => {});
       if (userId) {

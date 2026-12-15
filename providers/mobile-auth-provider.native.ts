@@ -21,6 +21,9 @@ export function normalizeGoogleSignInError(error: unknown): unknown {
   switch (code) {
     case '10':
     case 'DEVELOPER_ERROR':
+      // Android returns this when the app's signing certificate (SHA-1) is not registered for
+      // the Firebase Android app, or the web client ID belongs to another project.
+      console.warn('Google sign-in DEVELOPER_ERROR: register this build\'s signing SHA-1 and SHA-256 in Firebase, then rebuild with the new google-services.json.');
       return accountError('account/google-configuration-error');
     case '7':
     case 'NETWORK_ERROR':
@@ -41,6 +44,16 @@ export function normalizeGoogleSignInError(error: unknown): unknown {
       return accountError('account/google-play-services-unavailable');
     default:
       return error;
+  }
+}
+
+/** Forget the Google account chosen on this device, so the next sign-in can pick another one. */
+export async function signOutMobileGoogle(): Promise<void> {
+  try {
+    configureGoogle();
+    await GoogleSignin.signOut();
+  } catch {
+    // Signing out of Firebase is what matters; the Google account cache is a convenience.
   }
 }
 

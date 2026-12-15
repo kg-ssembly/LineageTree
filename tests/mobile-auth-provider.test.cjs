@@ -10,7 +10,7 @@ function load(file, dependencies) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText;
   vm.runInNewContext(compiled, {
-    module, exports: module.exports, process,
+    module, exports: module.exports, process, console: { warn() {} },
     require(name) {
       if (!(name in dependencies)) throw new Error(`Unexpected dependency: ${name}`);
       return dependencies[name];
@@ -35,6 +35,7 @@ function fixture(phoneSnapshot = { state: 'sent', verificationId: 'verification-
         configure: options => calls.push(['configure', options.webClientId]),
         hasPlayServices: async () => calls.push(['playServices']),
         signIn: async () => ({ type: 'success', data: { idToken: 'google-id-token' } }),
+        signOut: async () => calls.push(['googleSignOut']),
       },
     },
     '@react-native-firebase/auth': {
@@ -78,4 +79,10 @@ test('native phone verification resolves as soon as Firebase sends the code', as
 test('native phone verification preserves an Android auto-verification code', async () => {
   const { provider } = fixture({ state: 'verified', verificationId: 'automatic-id', code: '123456', error: null });
   assert.equal(JSON.stringify(await provider.requestMobilePhoneVerification('+27821234567')), JSON.stringify({ verificationId: 'automatic-id', code: '123456' }));
+});
+
+test('signing out forgets the Google account and never fails the sign-out', async () => {
+  const { provider, calls } = fixture();
+  await provider.signOutMobileGoogle();
+  assert.ok(calls.some(([name]) => name === 'googleSignOut'));
 });

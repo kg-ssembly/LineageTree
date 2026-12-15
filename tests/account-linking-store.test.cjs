@@ -99,6 +99,7 @@ function fixture(providerIds = ['password']) {
       mobileAuthAvailable: false,
       getMobileGoogleIdToken: async () => { throw new Error('native unavailable'); },
       requestMobilePhoneVerification: async () => { throw new Error('native unavailable'); },
+      signOutMobileGoogle: async () => { calls.push(['googleSignOut']); },
     },
     '../constants/app-metadata': { CURRENT_APP_VERSION: '1' },
     './session-cleanup': sessionCleanup,
