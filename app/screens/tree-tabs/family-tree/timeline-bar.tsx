@@ -9,6 +9,7 @@ import {
   type TimelineEvent, type TimelineEventKind,
 } from '../../../../components/family-timeline';
 import { shadow } from '../../../../constants/shadow';
+import { pointerEvents } from '../../../../constants/pointer-events';
 
 type Props = {
   year: number;
@@ -130,8 +131,8 @@ export function TimelineBar({ year, range, events, aliveCount, nameFor, onChange
         style={{ height: TRACK_HEIGHT, justifyContent: 'center', ...(Platform.OS === 'web' ? ({ cursor: 'pointer', touchAction: 'none' } as any) : null) }}
         {...responder.panHandlers}
       >
-        <View style={[{ height: 4, borderRadius: 2, backgroundColor: theme.colors.surfaceVariant }, { pointerEvents: 'none' as const }]} />
-        <View style={[{ position: 'absolute', left: 0, height: 4, borderRadius: 2, width: thumbLeft, backgroundColor: theme.colors.primary }, { pointerEvents: 'none' as const }]} />
+        <View style={[{ height: 4, borderRadius: 2, backgroundColor: theme.colors.surfaceVariant }, pointerEvents.none]} />
+        <View style={[{ position: 'absolute', left: 0, height: 4, borderRadius: 2, width: thumbLeft, backgroundColor: theme.colors.primary }, pointerEvents.none]} />
         {trackWidth > 0 ? markers.map((marker) => (
           <View
             key={`${marker.fraction}-${marker.kind}`}
@@ -143,7 +144,7 @@ export function TimelineBar({ year, range, events, aliveCount, nameFor, onChange
               height: Math.min(8, 3 + marker.count),
               borderRadius: 1.5,
               backgroundColor: kindColors[marker.kind],
-            }, { pointerEvents: 'none' as const }]}
+            }, pointerEvents.none]}
           />
         )) : null}
         <View
@@ -151,7 +152,7 @@ export function TimelineBar({ year, range, events, aliveCount, nameFor, onChange
             position: 'absolute', left: thumbLeft - 9, width: 18, height: 18, borderRadius: 9,
             backgroundColor: theme.colors.primary, borderWidth: 3, borderColor: theme.colors.surface,
             ...shadow({ color: '#000', opacity: 0.2, radius: 3, y: 1, elevation: 2 }),
-          }, { pointerEvents: 'none' as const }]}
+          }, pointerEvents.none]}
         />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

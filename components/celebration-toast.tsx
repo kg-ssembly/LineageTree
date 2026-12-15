@@ -10,6 +10,7 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { I18N_KEYS as K } from '../i18n/keys';
 import { useTreeStore } from '../stores/tree-store';
 import { shadow } from '../constants/shadow';
+import { pointerEvents } from '../constants/pointer-events';
 
 const STORAGE_KEY = 'lineagetree-celebrations';
 const SHOW_MS = 5200;
@@ -111,7 +112,7 @@ export function CelebrationToast() {
   if (!current) return null;
   const message = t(MESSAGE[current], { tree: tree?.name ?? '' });
   return (
-    <View style={[styles.layer, { pointerEvents: 'box-none' as const }]}>
+    <View style={[styles.layer, pointerEvents.boxNone]}>
       <Animated.View
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
@@ -133,7 +134,7 @@ export function CelebrationToast() {
                   { translateX: sparkle.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(angle) * 46] }) },
                   { translateY: sparkle.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(angle) * 34] }) },
                 ],
-              }, { pointerEvents: 'none' as const }]}
+              }, pointerEvents.none]}
             />
           );
         }) : null}

@@ -4,6 +4,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, ProgressBar, Portal, Text, useTheme } from 'react-native-paper';
 import { I18N_KEYS as K } from '../i18n/keys';
+import { pointerEvents } from '../constants/pointer-events';
 
 type SharedLoaderProps = {
   visible: boolean;
@@ -45,7 +46,7 @@ export default function SharedLoader({
 
   return (
     <Portal>
-      <View style={[styles.overlay, { pointerEvents: 'auto' as const }]}>
+      <View style={[styles.overlay, pointerEvents.auto]}>
         <View
           style={[
             styles.backdrop,

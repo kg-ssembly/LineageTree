@@ -4,6 +4,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { ringSegments, type CompletenessField } from '../../../components/profile-completeness';
 import { useI18n } from '../../../hooks/use-i18n';
 import { I18N_KEYS as K } from '../../../i18n/keys';
+import { pointerEvents } from '../../../constants/pointer-events';
 
 const SIZE = 92;
 const THICKNESS = 9;
@@ -61,7 +62,7 @@ export function CompletenessRing({ checks, progress, next, textColor, subtextCol
             ]}
           />
         ))}
-        <View style={[styles.center, { pointerEvents: 'none' as const }]}>
+        <View style={[styles.center, pointerEvents.none]}>
           <Text variant="titleLarge" style={{ color: textColor, fontWeight: '700' }}>{percent}%</Text>
         </View>
       </View>

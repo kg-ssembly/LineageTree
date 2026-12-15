@@ -52,6 +52,7 @@ import { MemberProfileSection } from './sections/member-profile-section';
 import { ChangeHistorySection } from './sections/change-history-section';
 import { resolveInitialProfileTab, resolveInitialMemorySectionTab, getRelationshipModeForPerson, getPathRelationLabel, buildPersonMutationPayload, getDescendantIds, getAscendantIds, helperDialogCopy, type Props, type ConfirmState, type RelationshipDialogState, type LifeEventDialogState, type MaidenTreeSuggestionState, type HelperDialogKey, type PersonProfileTabKey } from './person-profile-model';
 import { ProfileSkeleton } from '../../../components/skeleton';
+import { pointerEvents } from '../../../constants/pointer-events';
 
 const dialogChrome = GlobalStyles.dialogChrome;
 const treeDetailStyles = GlobalStyles.treeDetail;
@@ -871,7 +872,7 @@ export default function PersonProfileScreen({ navigation, route }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <ScreenBackground />
-      <View style={[styles.stickyActionBarHost, { pointerEvents: 'box-none' as const }]}>
+      <View style={[styles.stickyActionBarHost, pointerEvents.boxNone]}>
         <Button
           mode="outlined"
           icon="arrow-left"

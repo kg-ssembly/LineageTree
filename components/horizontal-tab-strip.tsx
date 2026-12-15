@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text, useTheme } from 'react-native-paper';
 import { useI18n } from '../hooks/use-i18n';
 import { I18N_KEYS as K } from '../i18n/keys';
+import { pointerEvents } from '../constants/pointer-events';
 
 type TabItem<Key extends string> = {
   key: Key;
@@ -92,13 +93,13 @@ export default function HorizontalTabStrip<Key extends string>({
       )}
 
       {Platform.OS !== 'web' && showLeftHint ? (
-        <View style={[styles.hint, styles.leftHint, { backgroundColor: hintBackground }, { pointerEvents: 'none' as const }]}>
+        <View style={[styles.hint, styles.leftHint, { backgroundColor: hintBackground }, pointerEvents.none]}>
           <MaterialCommunityIcons name="chevron-left" size={16} color={theme.colors.onSurfaceVariant} />
         </View>
       ) : null}
 
       {Platform.OS !== 'web' && showRightHint ? (
-        <View style={[styles.hint, styles.rightHint, { backgroundColor: hintBackground, borderColor: theme.colors.outlineVariant }, { pointerEvents: 'none' as const }]}>
+        <View style={[styles.hint, styles.rightHint, { backgroundColor: hintBackground, borderColor: theme.colors.outlineVariant }, pointerEvents.none]}>
           <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
             {t(K.main.more)}
           </Text>

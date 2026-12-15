@@ -80,6 +80,7 @@ import { AdaptiveDialog } from './ui/adaptive-dialog';
 import { Checkbox } from 'react-native-paper';
 import { PersonPortrait } from './ui/person-portrait';
 import { shadow } from '../constants/shadow';
+import { pointerEvents } from '../constants/pointer-events';
 
 const styles = GlobalStyles.familyTreeCanvas;
 // Cards fit about two lines of ~12 characters; longer names get the hover tooltip.
@@ -551,12 +552,12 @@ const PersonNode = React.memo(function PersonNode(props: PersonNodeProps) {
         </View>
       </Pressable>
       {isInspected && formatPersonNodeTitle(person, showMaidenFamilyInNodeTitle).length > LONG_NAME_TOOLTIP_THRESHOLD ? (
-        <View style={[styles.nameTooltip, { backgroundColor: primaryColor, bottom: C.NODE_HEIGHT + 6, minWidth: C.NODE_WIDTH }, { pointerEvents: 'none' as const }]}>
+        <View style={[styles.nameTooltip, { backgroundColor: primaryColor, bottom: C.NODE_HEIGHT + 6, minWidth: C.NODE_WIDTH }, pointerEvents.none]}>
           <Text variant="labelMedium" style={{ color: onPrimaryColor }}>{formatPersonNodeTitle(person, showMaidenFamilyInNodeTitle)}</Text>
         </View>
       ) : null}
       {familyRole && familyRole !== 'sibling' && !isDimmed ? (
-        <View style={[{ position: 'absolute', left: 8, bottom: -11, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: primaryColor }, { pointerEvents: 'none' as const }]}>
+        <View style={[{ position: 'absolute', left: 8, bottom: -11, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: primaryColor }, pointerEvents.none]}>
           <Text variant="labelSmall" style={{ color: onPrimaryColor, fontWeight: '700' }}>{translate(ROLE_LABEL_KEYS[familyRole])}</Text>
         </View>
       ) : null}
@@ -1500,7 +1501,7 @@ function FamilyTreeCanvas({
   };
 
   const renderFloatingControls = (mode: 'inline' | 'fullscreen') => (
-      <View style={[styles.viewportOverlay, { pointerEvents: 'box-none' as const }]}>
+      <View style={[styles.viewportOverlay, pointerEvents.boxNone]}>
         <View style={[styles.floatingHintCard, { backgroundColor: theme.colors.surface, width: searchExpanded ? 360 : 'auto', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 28 }]}>
           {searchExpanded ? <AppSearchbar
             autoFocus
@@ -1543,7 +1544,7 @@ function FamilyTreeCanvas({
             </ScrollView>
           ) : null}
         </View>
-        <View style={[{ gap: 8 }, { pointerEvents: 'box-none' as const }]}>
+        <View style={[{ gap: 8 }, pointerEvents.boxNone]}>
         {bottomOverlay}
         <View style={[styles.floatingControlsCard, { backgroundColor: theme.colors.surface, borderWidth: 0, borderRadius: 28 }]}>
           <Chip compact icon="magnify">{Math.round(scale * 100)}%</Chip>
@@ -1579,7 +1580,7 @@ function FamilyTreeCanvas({
       const top = (y + pan.y) * scale + (C.NODE_HEIGHT * scale) / 2 - 11;
       if (top < 56 || top > viewportHeight - 80) return null;
       return (
-        <View key={`generation-${y}`} style={[styles.generationLabel, { top }, { pointerEvents: 'none' as const }]}>
+        <View key={`generation-${y}`} style={[styles.generationLabel, { top }, pointerEvents.none]}>
           <Text variant="labelSmall" numberOfLines={1} style={[styles.generationLabelText, { color: theme.colors.onSurfaceVariant, backgroundColor: theme.colors.surfaceVariant }]}>
             {t(K.tree.generationLabel).replace('{count}', String(generation))}
           </Text>
@@ -1619,7 +1620,7 @@ function FamilyTreeCanvas({
         }}
         style={[styles.minimap, { width: mapWidth + 12, height: mapHeight + 12, backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}
       >
-        <Svg width={mapWidth} height={mapHeight} style={{ pointerEvents: 'none' }}>
+        <Svg width={mapWidth} height={mapHeight} style={pointerEvents.none}>
           {positionedPeople.map(({ person, x, y }) => (
             <Rect
               key={person.id}
@@ -1656,7 +1657,7 @@ function FamilyTreeCanvas({
     if (!position || !person || vw <= 0) return null;
     const docked = vw < 640;
     if (docked) {
-      return <View style={[styles.selectionCardDocked, { pointerEvents: 'box-none' as const }]}>{renderSelectionCard(person, { docked })}</View>;
+      return <View style={[styles.selectionCardDocked, pointerEvents.boxNone]}>{renderSelectionCard(person, { docked })}</View>;
     }
     const left = (position.x + pan.x) * scale;
     const top = (position.y + pan.y) * scale;
@@ -1665,7 +1666,7 @@ function FamilyTreeCanvas({
     const cardLeft = roomRight >= SELECTION_CARD_WIDTH ? right + 24 + (onAddRelative ? 112 * scale : 0) : left - SELECTION_CARD_WIDTH - 24;
     if (cardLeft + SELECTION_CARD_WIDTH < 0 || cardLeft > vw || top > vh || top + C.NODE_HEIGHT * scale < 0) return null;
     return (
-      <View style={[{ position: 'absolute', zIndex: 5, width: SELECTION_CARD_WIDTH, left: Math.max(8, Math.min(vw - SELECTION_CARD_WIDTH - 8, cardLeft)), top: Math.max(64, Math.min(vh - 300, top)) }, { pointerEvents: 'box-none' as const }]}>
+      <View style={[{ position: 'absolute', zIndex: 5, width: SELECTION_CARD_WIDTH, left: Math.max(8, Math.min(vw - SELECTION_CARD_WIDTH - 8, cardLeft)), top: Math.max(64, Math.min(vh - 300, top)) }, pointerEvents.boxNone]}>
         {renderSelectionCard(person, { docked })}
       </View>
     );
@@ -1716,14 +1717,14 @@ function FamilyTreeCanvas({
                 height: contentHeight,
                 backgroundColor: 'transparent',
               },
-              transformStyle, { pointerEvents: 'box-none' as const }]}
+              transformStyle, pointerEvents.boxNone]}
             renderToHardwareTextureAndroid={!isLargeTreeMode}
             shouldRasterizeIOS={!isLargeTreeMode}
         >
           <Svg
               width={contentWidth}
               height={contentHeight}
-              style={[StyleSheet.absoluteFill, { zIndex: 0, pointerEvents: 'none' }]}
+              style={[StyleSheet.absoluteFill, { zIndex: 0 }, pointerEvents.none]}
           >
             {[...visibleConnectors].sort((a, b) => {
               const active = (c: typeof a) => drawnPathIds ? connectorOnPath(c.personIds, drawnPathIds) : !!activeInspectionId && !!c.personIds?.includes(activeInspectionId);
@@ -1818,7 +1819,7 @@ function FamilyTreeCanvas({
                 left: (from.x + to.x) / 2 + C.NODE_WIDTH / 2 - 60,
                 top: (from.y + to.y) / 2 + C.NODE_HEIGHT / 2 - 14,
                 backgroundColor: theme.colors.primary,
-              }, { pointerEvents: 'none' as const }]}>
+              }, pointerEvents.none]}>
                 <Text variant="labelMedium" numberOfLines={1} style={{ color: theme.colors.onPrimary, fontWeight: '700' }}>
                   {`${index + 1}. ${t(PATH_STEP_KEYS[step.kind])}`}
                 </Text>

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { useTheme } from 'react-native-paper';
+import { pointerEvents } from '../../constants/pointer-events';
 
 export type ScreenBackgroundVariant =
   | 'soft-circles'
@@ -449,7 +450,7 @@ export function ScreenBackground({ variant = 'soft-circles' }: ScreenBackgroundP
   const shapes = variants[variant];
 
   return (
-    <View style={[styles.backdrop, { backgroundColor: theme.colors.background }, { pointerEvents: 'none' as const }]}>
+    <View style={[styles.backdrop, { backgroundColor: theme.colors.background }, pointerEvents.none]}>
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFillObject}>
         <Defs>
           {shapes.map((shape) => (
