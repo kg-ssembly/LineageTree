@@ -40,7 +40,7 @@ test('occupied credentials do not promise an automatic merge or expose another a
 });
 
 test('mobile authentication failures have actionable messages', () => {
-  assert.match(accountSecurityErrorMessage({ code: 'account/google-configuration-error' }) ?? '', /signing key is not registered[\s\S]*latest build/);
+  assert.match(accountSecurityErrorMessage({ code: 'account/google-configuration-error' }) ?? '', /signing key or Google client ID does not match[\s\S]*latest build/);
   assert.match(accountSecurityErrorMessage({ code: 'account/google-play-services-unavailable' }) ?? '', /Google Play Services/);
   assert.match(accountSecurityErrorMessage({ code: 'functions/resource-exhausted' }) ?? '', /Wait an hour/);
   assert.match(accountSecurityErrorMessage({ code: 'functions/internal' }) ?? '', /could not be sent/);

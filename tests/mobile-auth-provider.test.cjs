@@ -86,3 +86,22 @@ test('signing out forgets the Google account and never fails the sign-out', asyn
   await provider.signOutMobileGoogle();
   assert.ok(calls.some(([name]) => name === 'googleSignOut'));
 });
+
+test('a placeholder web client ID from .env is ignored in favour of this project\'s client', () => {
+  const { provider } = fixture();
+  const real = '942129733688-mh6cllv4vcrtsk5le7et0mkrco7eviui.apps.googleusercontent.com';
+  assert.equal(provider.resolveGoogleWebClientId('your_web_oauth_client_id.apps.googleusercontent.com'), real);
+  assert.equal(provider.resolveGoogleWebClientId(''), real);
+  assert.equal(provider.resolveGoogleWebClientId(undefined), real);
+  assert.equal(provider.resolveGoogleWebClientId(' 123-abc.apps.googleusercontent.com '), '123-abc.apps.googleusercontent.com');
+});
+
+test('Google failures show the library error code to the user', () => {
+  const { provider } = fixture();
+  const security = load('providers/account-security.ts', {});
+  assert.match(security.accountSecurityErrorMessage(provider.normalizeGoogleSignInError({ code: '10' })), /\(Google error 10\)$/);
+  const unknown = provider.normalizeGoogleSignInError({ code: '16' });
+  assert.equal(unknown.code, 'account/google-sign-in-failed');
+  assert.match(security.accountSecurityErrorMessage(unknown), /\(Google error 16\)$/);
+  assert.equal(provider.normalizeGoogleSignInError({ code: 'auth/user-disabled' }).code, 'auth/user-disabled');
+});

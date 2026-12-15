@@ -787,8 +787,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const credential = GoogleAuthProvider.credentialFromError(err);
         if (credential) pendingLinkCredential = { credential, email: err?.customData?.email ?? null };
       }
-      console.error('Google sign-in failed', err?.code, err?.message);
-      set({ loading: false, error: humaniseError(err.code ?? '') });
+      console.error('Google sign-in failed', err?.code, err?.nativeCode, err?.message);
+      set({ loading: false, error: accountSecurityErrorMessage(err) ?? humaniseError(err.code ?? '') });
       throw err;
     }
   },

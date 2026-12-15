@@ -75,14 +75,26 @@ export function assertRemovableProvider(providers: readonly string[], providerId
   if (unique.size < 2) throw accountError('account/last-sign-in-method');
 }
 
+/** The Google Sign-In library's own error code, kept so support can tell configuration problems apart. */
+export function googleNativeCode(error: unknown): string | null {
+  return typeof error === 'object' && error !== null && 'nativeCode' in error && error.nativeCode
+    ? String(error.nativeCode) : null;
+}
+
 export function accountSecurityErrorMessage(error: unknown): string | null {
+  const message = baseAccountSecurityErrorMessage(error);
+  const nativeCode = googleNativeCode(error);
+  return message && nativeCode ? `${message} (Google error ${nativeCode})` : message;
+}
+
+function baseAccountSecurityErrorMessage(error: unknown): string | null {
   switch (authErrorCode(error)) {
     case 'account/busy': return 'Finish the current sign-in change first.';
     case 'account/session-changed': return 'Your signed-in account changed. Start again from your profile.';
     case 'account/last-sign-in-method': return 'Connect another sign-in method before removing this one.';
     case 'account/native-auth-unavailable': return 'Google and phone sign-in require a development or store build. They are not available in Expo Go.';
     case 'account/google-token-missing': return 'Google did not return a valid sign-in credential. Check the app registration and try again.';
-    case 'account/google-configuration-error': return 'Google sign-in is not set up for this version of the app yet: its signing key is not registered with Firebase. Sign in with your email link or password for now, then install the latest build.';
+    case 'account/google-configuration-error': return 'Google sign-in is not set up for this version of the app: its signing key or Google client ID does not match Firebase. Sign in with your email link or password for now, then install the latest build.';
     case 'account/google-sign-in-failed': return 'Google could not complete sign-in. Check your Google account and try again.';
     case 'account/google-sign-in-progress': return 'Google sign-in is already open. Finish or cancel it before trying again.';
     case 'account/google-play-services-unavailable': return 'Google Play Services is unavailable or needs an update on this device.';

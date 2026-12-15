@@ -3,8 +3,16 @@ import { getAuth, verifyPhoneNumber } from '@react-native-firebase/auth';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import { accountError, authErrorCode } from './account-security';
 
-const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
-  || '942129733688-mh6cllv4vcrtsk5le7et0mkrco7eviui.apps.googleusercontent.com';
+// The web (type 3) OAuth client of this Firebase project. A value from the environment is used only
+// when it is a real client ID: a placeholder such as "your_web_oauth_client_id" left in .env makes
+// every Google sign-in fail with DEVELOPER_ERROR.
+const DEFAULT_GOOGLE_WEB_CLIENT_ID = '942129733688-mh6cllv4vcrtsk5le7et0mkrco7eviui.apps.googleusercontent.com';
+export const GOOGLE_WEB_CLIENT_ID = resolveGoogleWebClientId(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
+
+export function resolveGoogleWebClientId(configured: string | undefined): string {
+  const value = configured?.trim();
+  return value && /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(value) ? value : DEFAULT_GOOGLE_WEB_CLIENT_ID;
+}
 
 let googleConfigured = false;
 
@@ -18,19 +26,20 @@ export const mobileAuthAvailable = true;
 
 export function normalizeGoogleSignInError(error: unknown): unknown {
   const code = authErrorCode(error);
+  const withCode = (next: Error & { code: string }) => Object.assign(next, { nativeCode: code || 'unknown' });
   switch (code) {
     case '10':
     case 'DEVELOPER_ERROR':
       // Android returns this when the app's signing certificate (SHA-1) is not registered for
       // the Firebase Android app, or the web client ID belongs to another project.
       console.warn('Google sign-in DEVELOPER_ERROR: register this build\'s signing SHA-1 and SHA-256 in Firebase, then rebuild with the new google-services.json.');
-      return accountError('account/google-configuration-error');
+      return withCode(accountError('account/google-configuration-error'));
     case '7':
     case 'NETWORK_ERROR':
       return accountError('auth/network-request-failed');
     case '12500':
     case 'SIGN_IN_FAILED':
-      return accountError('account/google-sign-in-failed');
+      return withCode(accountError('account/google-sign-in-failed'));
     case '12501':
     case 'SIGN_IN_CANCELLED':
     case statusCodes.SIGN_IN_CANCELLED:
@@ -43,7 +52,10 @@ export function normalizeGoogleSignInError(error: unknown): unknown {
     case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
       return accountError('account/google-play-services-unavailable');
     default:
-      return error;
+      // Keep account/ and auth/ errors as they are; anything else from the library gets its code shown.
+      if (code.startsWith('account/') || code.startsWith('auth/')) return error;
+      console.warn('Google sign-in failed with an unexpected code', code);
+      return withCode(accountError('account/google-sign-in-failed'));
   }
 }
 
