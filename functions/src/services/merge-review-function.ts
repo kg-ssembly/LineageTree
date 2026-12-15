@@ -173,17 +173,41 @@ export class MergeReviewFunction {
     });
 
     if (transactionResult.shouldApply) {
-      await this.applyMergeRequest(input.requestId, {
-        ...request,
-        approvals: transactionResult.approvals,
-        reviewerComments: transactionResult.reviewerComments,
-        conflictChoices: transactionResult.conflictChoices,
-        selectedMatchIds: transactionResult.selectedMatchIds,
-        status: transactionResult.status,
-      });
+      try {
+        await this.applyMergeRequest(input.requestId, {
+          ...request,
+          approvals: transactionResult.approvals,
+          reviewerComments: transactionResult.reviewerComments,
+          conflictChoices: transactionResult.conflictChoices,
+          selectedMatchIds: transactionResult.selectedMatchIds,
+          status: transactionResult.status,
+        });
+      } catch (error) {
+        // Approval is recorded before linking. If linking fails (a matched profile moved or was
+        // removed), the request must not stay "approved": that status can no longer be reviewed,
+        // so editors could neither fix nor retry it. Send it back for another look instead.
+        await this.reopenAfterFailedApply(requestRef, error);
+        throw error;
+      }
     }
 
     return { ok: true };
+  }
+
+  private async reopenAfterFailedApply(requestRef: FirebaseFirestore.DocumentReference, error: unknown) {
+    const reason = error instanceof Error && error.message ? error.message : 'The matches could not be linked.';
+    await this.db.runTransaction(async tx => {
+      const snapshot = await tx.get(requestRef);
+      const current = mapMergeRequestData(snapshot.id, snapshot.data() ?? {});
+      if (current.status !== 'approved') return;
+      const timestamp = nowIso();
+      tx.update(requestRef, {
+        status: 'changes-requested',
+        approvals: [],
+        reviewerComments: [...current.reviewerComments, `Lineage Tree: ${reason} Review the matches again.`],
+        updatedAt: timestamp,
+      });
+    });
   }
 
   private async applyMergeRequest(mergeRequestId: string, _request: MergeRequestRecord) {

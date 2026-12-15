@@ -90,3 +90,25 @@ test('server creation accepts current surname overlap and selects each person on
   assert.equal(result.preview.matches.length, 2);
   assert.equal(writes[0].selectedMatchIds.length, 1);
 });
+
+test('a failed link sends an approved merge back for review instead of leaving it stuck', async () => {
+  const { service, writes, records } = fixture('Khumalo');
+  records['trees/source'].editorIds = ['editor'];
+  records['trees/target'].editorIds = ['editor'];
+  records['mergeRequests/request'].selectedMatchIds = ['one'];
+  records['mergeRequests/request'].preview.matches = [{ id: 'one', sourcePersonId: 's', targetPersonId: 't1' }];
+  records['persons/s'] = { treeId: 'source', lastName: 'Khumalo' };
+  // The matched target profile was removed after the merge was suggested.
+  records['persons/keep'] = { treeId: 'target', lastName: 'Khumalo' };
+  // Each transaction update lands on the stored request, as Firestore would.
+  let request = records['mergeRequests/request'];
+  Object.defineProperty(records, 'mergeRequests/request', { get: () => request, configurable: true, enumerable: true });
+  const realWrites = writes.push.bind(writes);
+  writes.push = (data) => { if ('status' in data) request = { ...request, ...data }; return realWrites(data); };
+  await assert.rejects(service.review('editor', { requestId: 'request', decision: 'approve' }),
+    (error) => error.code === 'failed-precondition' && /moved or was removed/.test(error.message));
+  assert.equal(request.status, 'changes-requested');
+  const reopened = writes.at(-1);
+  assert.deepEqual(reopened.approvals, []);
+  assert.match(reopened.reviewerComments.at(-1), /moved or was removed/);
+});
