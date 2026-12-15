@@ -384,6 +384,7 @@ export const I18N_KEYS = {
     searchPlaceholder: 'tree.searchPlaceholder',
     nee: 'tree.nee',
     printTree: 'tree.printTree',
+    relativesUnavailable: 'tree.relativesUnavailable',
   },
   personForm: {
     addFamilyMember: 'personForm.addFamilyMember',
@@ -3201,6 +3202,7 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.skeleton.loadingMembers]: "Loading family members",
   [I18N_KEYS.skeleton.loadingActivity]: "Loading family activity",
   [I18N_KEYS.skeleton.loadingApp]: "Loading your family tree",
+  [I18N_KEYS.tree.relativesUnavailable]: "These relatives are kept in another family tree or were removed, so they can’t be shown here.",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;

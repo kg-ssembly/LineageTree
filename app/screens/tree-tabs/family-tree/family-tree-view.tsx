@@ -1,5 +1,5 @@
 import { connectTreeGraphSearchResult, expandTreeGraph, loadCompleteTreeGraph, searchTreeGraph } from '../../../../providers/tree-graph-service';
-import { remainingRelativeIds } from '../../../../components/hidden-relative-ids';
+import { remainingRelativeIds, revealOutcome, revealPlan } from '../../../../components/hidden-relative-ids';
 import { useTreeStore } from '../../../../stores/tree-store';
 import { useIsFocused } from '@react-navigation/native';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -157,24 +157,30 @@ export function FamilyTreeView({
     setSelectedId(null); setQuickAddSlot(null);
     setTimelineYear(Math.min(timeline.range.max, new Date().getFullYear()));
   };
+  // Relatives that a relationship names but that are not people of this tree (removed, or kept in
+  // another family's tree). They can never be shown, so they must not keep the expand buttons alive.
+  const [unavailableRelatives, setUnavailableRelatives] = useState<Set<string>>(() => new Set());
+  const unavailableForTree = useMemo(() => new Set([...unavailableRelatives].filter(id => !peopleById.has(id))), [unavailableRelatives, peopleById]);
   const moreChildren = useMemo(() => new Map(visiblePeople.map(p => [p.id,
-    remainingRelativeIds(hiddenChildIds(p.id, relationships, visibleIds), !graphComplete ? graphRelatives[p.id]?.children : undefined, visibleIds)])), [visiblePeople, relationships, visibleIds, graphRelatives, graphComplete]);
+    remainingRelativeIds(hiddenChildIds(p.id, relationships, visibleIds), !graphComplete ? graphRelatives[p.id]?.children : undefined, visibleIds)
+      .filter(id => !((graphComplete && !peopleById.has(id)) || unavailableForTree.has(id)))])), [visiblePeople, relationships, visibleIds, graphRelatives, graphComplete, peopleById, unavailableForTree]);
   const hiddenParents = useMemo(() => new Map(visiblePeople.map(p => [p.id,
-    remainingRelativeIds(hiddenParentIds(p.id, relationships, visibleIds), !graphComplete ? graphRelatives[p.id]?.parents : undefined, visibleIds)])), [visiblePeople, relationships, visibleIds, graphRelatives, graphComplete]);
-  const revealParents = (personId: string) => { void load(async () => {
-    const hiddenIds = (hiddenParents.get(personId) ?? []).filter(id => peopleById.has(id));
-    const next = [...hiddenIds, ...(!graphComplete && hiddenIds.length < (hiddenParents.get(personId)?.length ?? 0) ? await expandTreeGraph(selectedTree.id, personId, 'parents') : [])];
-    setRevealed(current => [...new Set([...current, ...next])]);
-    setCollapsed(current => current.filter(id => !next.some(parentId => lineageIds(id, relationships, 'descendants').has(parentId))));
+    remainingRelativeIds(hiddenParentIds(p.id, relationships, visibleIds), !graphComplete ? graphRelatives[p.id]?.parents : undefined, visibleIds)
+      .filter(id => !((graphComplete && !peopleById.has(id)) || unavailableForTree.has(id)))])), [visiblePeople, relationships, visibleIds, graphRelatives, graphComplete, peopleById, unavailableForTree]);
+  const revealRelatives = (personId: string, direction: 'parents' | 'children') => { void load(async () => {
+    const candidates = (direction === 'parents' ? hiddenParents : moreChildren).get(personId) ?? [];
+    const loadedIds = new Set(peopleById.keys());
+    const plan = revealPlan(candidates, loadedIds, graphComplete);
+    const fetched = plan.fetch ? await expandTreeGraph(selectedTree.id, personId, direction) : [];
+    const { show, unavailable } = revealOutcome(personId, candidates, loadedIds, fetched);
+    if (unavailable.length) setUnavailableRelatives(current => new Set([...current, ...unavailable]));
+    if (!show.length) { setPageError(t(K.tree.relativesUnavailable)); return; }
+    setRevealed(current => [...new Set([...current, ...show])]);
+    setCollapsed(current => current.filter(id => !show.some(shownId => lineageIds(id, relationships, 'descendants').has(shownId))));
     setTraceFrom(null); setTraceTo(null);
-  }, 'Loading parents…'); };
-  const revealChildren = (personId: string) => { void load(async () => {
-    const hiddenIds = (moreChildren.get(personId) ?? []).filter(id => peopleById.has(id));
-    const next = [...hiddenIds, ...(!graphComplete && hiddenIds.length < (moreChildren.get(personId)?.length ?? 0) ? await expandTreeGraph(selectedTree.id, personId, 'children') : [])];
-    setRevealed(current => [...new Set([...current, ...next])]);
-    setCollapsed(current => current.filter(id => !next.some(nextId => lineageIds(id, relationships, 'descendants').has(nextId))));
-    setTraceFrom(null); setTraceTo(null);
-  }, 'Loading children…'); };
+  }, direction === 'parents' ? 'Loading parents…' : 'Loading children…'); };
+  const revealParents = (personId: string) => revealRelatives(personId, 'parents');
+  const revealChildren = (personId: string) => revealRelatives(personId, 'children');
   const focusBranch = (personId: string) => {
     void load(() => expandTreeGraph(selectedTree.id, personId), 'Loading family branch…');
     setRootId(personId); setScope('branch'); setRevealed([]); setCollapsed([]);
@@ -274,7 +280,7 @@ export function FamilyTreeView({
     <View style={[styles.visualisationTabContainer, { backgroundColor: theme.colors.background }]}>
       <ScreenBackground variant="soft-circles" />
       <SharedLoader visible={isFocused && (pageLoading || loadingTreeData)} label={t(pageLoading ? pageLoadingLabel : 'Loading your family branch…')} />
-      {pageError ? <Text accessibilityRole="alert" style={{padding: 12, color: theme.colors.error}}>{pageError} {t(K.treeTabs.useTheSameControlToRetry)}</Text> : null}
+      {pageError ? <Text accessibilityRole="alert" style={{padding: 12, color: theme.colors.error}}>{pageError}{pageError === t(K.tree.relativesUnavailable) ? '' : ' ' + t(K.treeTabs.useTheSameControlToRetry)}</Text> : null}
       {relateMode ? <View style={{ paddingHorizontal: 12, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <Text variant="titleSmall">{t(K.tree.howAreWeRelated)}</Text>
         <Text style={{ flex: 1, minWidth: 200 }} accessibilityLiveRegion="polite">{relateSummary}</Text>
