@@ -71,6 +71,8 @@ export interface AuthState {
   removeSignInMethod: (providerId: string) => Promise<void>;
   refreshSignInMethods: () => Promise<void>;
   verifyAccountEmail: () => Promise<void>;
+  /** Reloads the account; when the email is now verified, refreshes the ID token so the server sees it too. */
+  checkEmailVerification: () => Promise<void>;
 
   signIn: (email: string, password: string) => Promise<void>;
   sendMagicLink: (email: string) => Promise<void>;
@@ -855,6 +857,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   }),
 
   refreshSignInMethods: () => runAccountAction(async () => {}, false),
+  checkEmailVerification: () => runAccountAction(async (user) => {
+    await reload(user);
+    if (user.emailVerified) await user.getIdToken(true);
+  }, false),
   verifyAccountEmail: () => runAccountAction(async (user) => {
     await sendEmailVerification(user);
     return { notice: 'Verification email sent. Check your inbox, then refresh your sign-in methods.', value: undefined };

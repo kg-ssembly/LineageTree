@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertPhoneChallenge, assertRecentAuthentication, assertRemovableProvider, normalizeAccountPhone, accountSecurityErrorMessage } from '../providers/account-security';
+import { assertPhoneChallenge, assertRecentAuthentication, assertRemovableProvider, normalizeAccountPhone, accountSecurityErrorMessage, needsEmailVerification } from '../providers/account-security';
 
 test('account changes require a recent real authentication, not just a refreshed token', () => {
   const now = 1_000_000;
@@ -44,4 +44,14 @@ test('mobile authentication failures have actionable messages', () => {
   assert.match(accountSecurityErrorMessage({ code: 'account/google-play-services-unavailable' }) ?? '', /Google Play Services/);
   assert.match(accountSecurityErrorMessage({ code: 'functions/resource-exhausted' }) ?? '', /Wait an hour/);
   assert.match(accountSecurityErrorMessage({ code: 'functions/internal' }) ?? '', /could not be sent/);
+});
+
+test('only unverified email and password accounts are asked to verify', () => {
+  const password = [{ providerId: 'password' }];
+  assert.equal(needsEmailVerification({ email: 'a@x.test', emailVerified: false, providerData: password }), true);
+  assert.equal(needsEmailVerification({ email: 'a@x.test', emailVerified: true, providerData: password }), false);
+  assert.equal(needsEmailVerification({ email: 'a@x.test', emailVerified: false, providerData: [{ providerId: 'google.com' }] }), false);
+  assert.equal(needsEmailVerification({ email: 'a@x.test', emailVerified: false, providerData: [...password, { providerId: 'phone' }] }), false);
+  assert.equal(needsEmailVerification({ email: null, emailVerified: false, providerData: [{ providerId: 'phone' }] }), false);
+  assert.equal(needsEmailVerification(null), false);
 });

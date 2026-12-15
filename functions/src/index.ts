@@ -30,6 +30,7 @@ import { ApprovalDecisionFunction } from './services/approval-decision-function'
 import { MergeReviewFunction } from './services/merge-review-function';
 import { TreeDeletionFunction } from './services/tree-deletion-function';
 import { AccountLifecycleFunction, type AccountCleanupMode } from './services/account-lifecycle-function';
+import { assertVerifiedAccount } from './shared/verified-account';
 
 initializeApp();
 
@@ -41,12 +42,14 @@ const treeDeletionFunction = new TreeDeletionFunction(db);
 
 export const createTreeServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to create a tree.');
+  assertVerifiedAccount(request.auth.token);
   const result = await createTreeRecord(db, request.auth.uid, request.data ?? {});
   await recordMeaningfulUse(request.auth.uid);
   return result;
 });
 export const createSurnameTreeServer = callable({ region: 'us-central1', timeoutSeconds: 540 }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to create a tree.');
+  assertVerifiedAccount(request.auth.token);
   const result = await createSurnameTree(db, request.auth.uid, String(request.data?.sourceTreeId ?? ''), String(request.data?.surname ?? ''));
   await recordMeaningfulUse(request.auth.uid);
   return result;
@@ -58,6 +61,7 @@ export const readTreeGraphServer = callable({ region: 'us-central1' }, async req
 });
 export const manageCollaboratorServer = callable({ region: 'us-central1' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to manage collaborators.');
+  assertVerifiedAccount(request.auth.token);
   return manageCollaborator(db, request.auth.uid, request.data ?? {});
 });
 
@@ -79,6 +83,7 @@ export const submitFamilyChangeServer = callable({ region: 'us-central1' }, asyn
 
 export const importGedcomServer = callable({ region: 'us-central1', timeoutSeconds: 300, memory: '512MiB' }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to import a family tree.');
+  assertVerifiedAccount(request.auth.token);
   const result = await new GedcomImportFunction(db).import(request.auth.uid, request.data);
   await recordMeaningfulUse(request.auth.uid);
   return result;
@@ -510,6 +515,7 @@ export const createMergeRequestServer = callable(
   { region: 'us-central1' },
   async (request) => {
     assertAuthenticated(request.auth?.uid);
+    assertVerifiedAccount(request.auth?.token);
     const sourceTreeId = typeof request.data?.sourceTreeId === 'string' ? request.data.sourceTreeId.trim() : '';
     const targetTreeId = typeof request.data?.targetTreeId === 'string' ? request.data.targetTreeId.trim() : '';
     if (!sourceTreeId || !targetTreeId || sourceTreeId.includes('/') || targetTreeId.includes('/') || sourceTreeId === targetTreeId) {
@@ -525,6 +531,7 @@ export const reviewMergeRequestServer = callable(
   },
   async (request) => {
     assertAuthenticated(request.auth?.uid);
+    assertVerifiedAccount(request.auth?.token);
 
     const requestId = typeof request.data?.requestId === 'string' ? request.data.requestId.trim() : '';
     const decision = request.data?.decision;

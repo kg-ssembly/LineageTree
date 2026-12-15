@@ -24,6 +24,7 @@ export type RootStackParamList = {
   JoinTree: { treeId: string };
   Login: undefined;
   SignUp: undefined;
+  VerifyEmail: undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   TreeDetail: { treeId: string; initialTab?: keyof TreeDetailTabParamList; returnTreeId?: string };
   PersonProfile: {

@@ -1644,6 +1644,18 @@ export const I18N_KEYS = {
     loadingActivity: 'skeleton.loadingActivity',
     loadingApp: 'skeleton.loadingApp',
   },
+  verifyEmail: {
+    title: 'verifyEmail.title',
+    body: 'verifyEmail.body',
+    why: 'verifyEmail.why',
+    verified: 'verifyEmail.verified',
+    resend: 'verifyEmail.resend',
+    resendIn: 'verifyEmail.resendIn',
+    sent: 'verifyEmail.sent',
+    notYet: 'verifyEmail.notYet',
+    signOut: 'verifyEmail.signOut',
+    useAnother: 'verifyEmail.useAnother',
+  },
 } as const;
 
 export const TRANSLATION_FALLBACKS: Record<string, string> = {
@@ -3203,6 +3215,16 @@ export const TRANSLATION_FALLBACKS: Record<string, string> = {
   [I18N_KEYS.skeleton.loadingActivity]: "Loading family activity",
   [I18N_KEYS.skeleton.loadingApp]: "Loading your family tree",
   [I18N_KEYS.tree.relativesUnavailable]: "These relatives are kept in another family tree or were removed, so they can’t be shown here.",
+  [I18N_KEYS.verifyEmail.title]: "Verify your email",
+  [I18N_KEYS.verifyEmail.body]: "We sent a verification link to {email}. Open it, then come back and tap I've verified.",
+  [I18N_KEYS.verifyEmail.why]: "This keeps your family tree safe and makes sure we can reach you if you forget your password.",
+  [I18N_KEYS.verifyEmail.verified]: "I've verified",
+  [I18N_KEYS.verifyEmail.resend]: "Send the link again",
+  [I18N_KEYS.verifyEmail.resendIn]: "Send again in {seconds}s",
+  [I18N_KEYS.verifyEmail.sent]: "Verification email sent. Check your inbox and spam folder.",
+  [I18N_KEYS.verifyEmail.notYet]: "Your email isn't verified yet. Open the link in the email, then try again.",
+  [I18N_KEYS.verifyEmail.signOut]: "Sign out",
+  [I18N_KEYS.verifyEmail.useAnother]: "Wrong address? Sign out and create the account again with the right email.",
 };
 
 export type TranslationKey = keyof typeof TRANSLATION_FALLBACKS;

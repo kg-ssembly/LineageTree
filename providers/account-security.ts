@@ -44,6 +44,21 @@ export function normalizeAccountPhone(input: string): string {
   return phone;
 }
 
+/** Providers that prove who the person is on their own. Email links mark the email verified. */
+const SELF_VERIFYING_PROVIDERS = ['google.com', 'phone'];
+
+/**
+ * Email and password accounts must verify their address before using the app. Until then,
+ * Firebase may drop their password if someone signs in with Google on the same address.
+ * Accounts already proven by Google, phone or an email link are never asked.
+ */
+export function needsEmailVerification(user: { email?: string | null; emailVerified?: boolean; providerData?: readonly { providerId: string }[] } | null | undefined) {
+  if (!user || user.emailVerified || !user.email) return false;
+  const providers = (user.providerData ?? []).map(provider => provider.providerId);
+  if (providers.some(provider => SELF_VERIFYING_PROVIDERS.includes(provider))) return false;
+  return providers.includes('password');
+}
+
 export function assertRemovableProvider(providers: readonly string[], providerId: string) {
   const unique = new Set(providers);
   if (!unique.has(providerId)) throw accountError('auth/no-such-provider');
